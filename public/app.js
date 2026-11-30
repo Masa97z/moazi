@@ -47,11 +47,11 @@ const api = async (path, opts) => {
 const monthName = (m) => new Date(m + '-01T00:00:00Z').toLocaleDateString('ar-IQ', { year: 'numeric', month: 'long', timeZone: 'UTC' });
 
 function renderNav(active) {
-  const links = [['/', 'المنشورات'], ['/stats', 'الإحصائيات'], ['/groups', 'المجموعات'], ['/accounts', 'الحسابات']];
+  const links = [['./', 'المنشورات'], ['./stats', 'الإحصائيات'], ['./groups', 'المجموعات'], ['./accounts', 'الحسابات']];
   document.getElementById('nav').innerHTML = `
   <header class="bg-white/95 backdrop-blur border-b-2 border-gold-400 sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
-      <a href="/" class="flex items-center gap-2 font-extrabold text-lg text-brand-700 whitespace-nowrap"><img src="/logo.png" alt="الفادي" class="w-9 h-9"><span>الفادي <span class="hidden sm:inline text-sm font-medium text-gold-600">| الإعلام الموازي</span></span></a>
+      <a href="./" class="flex items-center gap-2 font-extrabold text-lg text-brand-700 whitespace-nowrap"><img src="./logo.png" alt="الفادي" class="w-9 h-9"><span>الفادي <span class="hidden sm:inline text-sm font-medium text-gold-600">| الإعلام الموازي</span></span></a>
       <nav class="flex gap-1 overflow-x-auto text-sm">
         ${links.map(([h, t]) => `<a href="${h}" class="px-3 py-1.5 rounded-lg whitespace-nowrap ${active === h ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-brand-50 hover:text-brand-700'}">${t}</a>`).join('')}
       </nav>
@@ -64,14 +64,14 @@ function renderNav(active) {
 }
 
 async function startRefresh(params = '') {
-  await api('/api/refresh' + params, { method: 'POST' });
+  await api('./api/refresh' + params, { method: 'POST' });
   pollStatus(true);
 }
 
 let pollTimer;
 async function pollStatus(force) {
   clearTimeout(pollTimer);
-  const s = await api('/api/status').catch(() => null);
+  const s = await api('./api/status').catch(() => null);
   if (!s) return;
   const bar = document.getElementById('syncBar');
   const btn = document.getElementById('refreshBtn');

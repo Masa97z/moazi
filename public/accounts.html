@@ -3,14 +3,14 @@
 <head>
 <title>الحسابات | الفادي</title>
 <meta charset="utf-8">
-<link rel="icon" href="/favicon.png">
+<link rel="icon" href="./favicon.png">
 <meta name="theme-color" content="#0f6655">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>body{font-family:'Tajawal',system-ui,sans-serif}.line-clamp-3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}</style>
-<script src="/app.js"></script>
+<script src="./app.js"></script>
 </head>
 <body class="bg-[#f8f6f1] text-slate-800 min-h-screen">
 <div id="nav"></div>
@@ -23,9 +23,9 @@
   <section id="list" class="grid grid-cols-1 lg:grid-cols-2 gap-2"></section>
 </main>
 <script>
-renderNav('/accounts');
+renderNav('./accounts');
 async function load() {
-  const [s, accs] = await Promise.all([api('/api/status'), api('/api/accounts')]);
+  const [s, accs] = await Promise.all([api('./api/status'), api('./api/accounts')]);
   const k = (ok, n) => `<span class="px-3 py-1 rounded-full ${ok ? 'bg-brand-100 text-brand-800' : 'bg-amber-100 text-amber-800'}">${ok ? '✔' : '✖'} ${n}</span>`;
   keys.innerHTML = k(s.keys.youtube, 'YouTube API') + k(s.keys.meta, 'Meta Graph') + k(s.keys.apify, 'Apify') +
     (s.lastRun ? `<span class="px-3 py-1 rounded-full bg-white border">آخر تحديث: ${timeAgo(s.lastRun.finished)} · ✔ ${s.lastRun.ok} · ✖ ${s.lastRun.failed} · جديد ${s.lastRun.newPosts}</span>` : '');

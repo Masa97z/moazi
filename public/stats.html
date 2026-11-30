@@ -3,14 +3,14 @@
 <head>
 <title>الإحصائيات | الفادي</title>
 <meta charset="utf-8">
-<link rel="icon" href="/favicon.png">
+<link rel="icon" href="./favicon.png">
 <meta name="theme-color" content="#0f6655">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>body{font-family:'Tajawal',system-ui,sans-serif}.line-clamp-3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}</style>
-<script src="/app.js"></script>
+<script src="./app.js"></script>
 </head>
 <body class="bg-[#f8f6f1] text-slate-800 min-h-screen">
 <div id="nav"></div>
@@ -57,13 +57,13 @@
 </main>
 
 <script>
-renderNav('/stats');
+renderNav('./stats');
 const COLORS = { youtube: '#dc2626', facebook: '#2563eb', instagram: '#db2777', tiktok: '#111827', telegram: '#0ea5e9' };
 const S = { gran: localStorage.getItem('statsGran') || 'day', sort: 'posts', dir: -1, data: null };
 const DAY = 86400000;
 
 platform.innerHTML += Object.entries(PLATFORMS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
-api('/api/groups').then((g) => { group.innerHTML += g.groups.map((x) => `<option value="${x.slug}">${esc(x.name)}</option>`).join(''); });
+api('./api/groups').then((g) => { group.innerHTML += g.groups.map((x) => `<option value="${x.slug}">${esc(x.name)}</option>`).join(''); });
 
 const period = renderPeriodPicker(periodBox, () => load(), 'statsPeriod');
 load();
@@ -90,7 +90,7 @@ async function load() {
   const params = new URLSearchParams({ ...periodParams(r), granularity: S.gran, tz: -new Date().getTimezoneOffset() });
   if (group.value) params.set('group', group.value);
   if (platform.value) params.set('platform', platform.value);
-  const d = await api('/api/stats?' + params);
+  const d = await api('./api/stats?' + params);
 
   // حدود الفترة الفعلية (للكل: من أقدم منشور إلى اليوم)
   const first = d.series[0]?.b;
@@ -157,7 +157,7 @@ function renderTable() {
       ${COLS.map(([k, n]) => `<th data-k="${k}" class="px-2 py-2 text-start cursor-pointer select-none hover:text-brand-700 ${S.sort === k ? 'text-brand-700' : ''}">${n}${S.sort === k ? (S.dir < 0 ? ' ▼' : ' ▲') : ''}</th>`).join('')}
     </tr></thead><tbody class="divide-y divide-slate-100">
     ${rows.map((a) => `<tr class="hover:bg-brand-50/50">
-      <td class="px-2 py-2"><a href="/?group=${a.group_slug}" class="flex items-center gap-2 font-bold hover:text-brand-700">${badge(a.platform, 'w-5 h-5 text-[9px]')}<span dir="ltr">@${esc(a.handle || '')}</span>${a.last_error ? '<span title="' + esc(a.last_error) + '">⚠️</span>' : ''}</a></td>
+      <td class="px-2 py-2"><a href="./?group=${a.group_slug}" class="flex items-center gap-2 font-bold hover:text-brand-700">${badge(a.platform, 'w-5 h-5 text-[9px]')}<span dir="ltr">@${esc(a.handle || '')}</span>${a.last_error ? '<span title="' + esc(a.last_error) + '">⚠️</span>' : ''}</a></td>
       <td class="px-2 py-2 text-slate-600">${esc(a.group_name)}</td>
       <td class="px-2 py-2">${fmt(a.followers)}</td>
       <td class="px-2 py-2 font-bold text-brand-700">${fmt(a.posts)}</td>

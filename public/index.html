@@ -3,14 +3,14 @@
 <head>
 <title>المنشورات | الفادي</title>
 <meta charset="utf-8">
-<link rel="icon" href="/favicon.png">
+<link rel="icon" href="./favicon.png">
 <meta name="theme-color" content="#0f6655">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>body{font-family:'Tajawal',system-ui,sans-serif}.line-clamp-3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}</style>
-<script src="/app.js"></script>
+<script src="./app.js"></script>
 </head>
 <body class="bg-[#f8f6f1] text-slate-800 min-h-screen">
 <div id="nav"></div>
@@ -37,13 +37,13 @@
 </main>
 
 <script>
-renderNav('/');
+renderNav('./');
 const st = { platform: '', offset: 0, limit: 24 };
 const POSTS = {};
 
 let period;
 async function loadSummary() {
-  const s = await api('/api/summary?' + new URLSearchParams(periodParams(period?.range())));
+  const s = await api('./api/summary?' + new URLSearchParams(periodParams(period?.range())));
   const t = s.totals;
   const cards = [
     ['المنشورات', t.posts, '📝'], ['المشاهدات', t.views, '👁️'], ['الإعجابات', t.likes, '❤️'],
@@ -62,7 +62,7 @@ async function loadSummary() {
 }
 
 async function loadFilters() {
-  const [g, months] = await Promise.all([api('/api/groups'), api('/api/months')]);
+  const [g, months] = await Promise.all([api('./api/groups'), api('./api/months')]);
   group.innerHTML += g.groups.map((x) => `<option value="${x.slug}">${esc(x.name)}</option>`).join('');
   month.innerHTML += months.map((m) => `<option value="${m}">${monthName(m)}</option>`).join('');
 }
@@ -99,12 +99,12 @@ async function loadPosts(reset) {
   if (month.value) params.set('month', month.value);
   Object.entries(periodParams(period?.range())).forEach(([k, v]) => params.set(k, v));
   if (q.value.trim()) params.set('q', q.value.trim());
-  const r = await api('/api/posts?' + params);
+  const r = await api('./api/posts?' + params);
   r.rows.forEach((p) => POSTS[p.id] = p);
   posts.insertAdjacentHTML('beforeend', r.rows.map(postCard).join(''));
   st.offset += r.rows.length;
   count.textContent = r.total ? `${fmt(r.total)} منشور` : '';
-  if (!r.total && reset) posts.innerHTML = '<div class="col-span-full text-center text-slate-500 py-16">لا توجد منشورات بعد. اضغط "تحديث" لجلب البيانات، أو راجع صفحة <a class="text-brand-700 underline" href="/accounts">الحسابات</a>.</div>';
+  if (!r.total && reset) posts.innerHTML = '<div class="col-span-full text-center text-slate-500 py-16">لا توجد منشورات بعد. اضغط "تحديث" لجلب البيانات، أو راجع صفحة <a class="text-brand-700 underline" href="./accounts">الحسابات</a>.</div>';
   more.classList.toggle('hidden', st.offset >= r.total);
 }
 
