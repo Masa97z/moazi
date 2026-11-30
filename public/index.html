@@ -15,6 +15,7 @@
 <body class="bg-[#f8f6f1] text-slate-800 min-h-screen">
 <div id="nav"></div>
 <main class="max-w-7xl mx-auto px-3 sm:px-4 py-4 space-y-4">
+  <section id="periodBox" class="bg-white rounded-2xl border border-slate-200 p-3"></section>
   <section id="summary" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3"></section>
 
   <section class="bg-white rounded-2xl border border-slate-200 p-3 flex flex-wrap gap-2 items-center">
@@ -40,8 +41,9 @@ renderNav('/');
 const st = { platform: '', offset: 0, limit: 24 };
 const POSTS = {};
 
+let period;
 async function loadSummary() {
-  const s = await api('/api/summary');
+  const s = await api('/api/summary?' + new URLSearchParams(periodParams(period?.range())));
   const t = s.totals;
   const cards = [
     ['المنشورات', t.posts, '📝'], ['المشاهدات', t.views, '👁️'], ['الإعجابات', t.likes, '❤️'],
@@ -95,6 +97,7 @@ async function loadPosts(reset) {
   if (st.platform) params.set('platform', st.platform);
   if (group.value) params.set('group', group.value);
   if (month.value) params.set('month', month.value);
+  Object.entries(periodParams(period?.range())).forEach(([k, v]) => params.set(k, v));
   if (q.value.trim()) params.set('q', q.value.trim());
   const r = await api('/api/posts?' + params);
   r.rows.forEach((p) => POSTS[p.id] = p);
@@ -105,6 +108,7 @@ async function loadPosts(reset) {
   more.classList.toggle('hidden', st.offset >= r.total);
 }
 
+period = renderPeriodPicker(periodBox, () => { loadSummary(); loadPosts(true); });
 let t;
 q.oninput = () => { clearTimeout(t); t = setTimeout(() => loadPosts(true), 350); };
 [group, month, sort].forEach((el) => el.onchange = () => loadPosts(true));

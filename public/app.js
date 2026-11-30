@@ -47,7 +47,7 @@ const api = async (path, opts) => {
 const monthName = (m) => new Date(m + '-01T00:00:00Z').toLocaleDateString('ar-IQ', { year: 'numeric', month: 'long', timeZone: 'UTC' });
 
 function renderNav(active) {
-  const links = [['/', 'المنشورات'], ['/groups', 'المجموعات'], ['/accounts', 'الحسابات والتحديث']];
+  const links = [['/', 'المنشورات'], ['/stats', 'الإحصائيات'], ['/groups', 'المجموعات'], ['/accounts', 'الحسابات']];
   document.getElementById('nav').innerHTML = `
   <header class="bg-white/95 backdrop-blur border-b-2 border-gold-400 sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
@@ -147,4 +147,59 @@ function openPlayer(p) {
     <iframe src="${esc(src)}" class="absolute inset-0 w-full h-full bg-white" allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
   m.classList.remove('hidden');
   document.body.style.overflow = 'hidden';
+}
+
+// ===== الفترات الزمنية (بتوقيت المتصفح) =====
+const PERIODS = [
+  ['all', 'الكل'], ['today', 'اليوم'], ['yesterday', 'أمس'], ['7d', 'آخر 7 أيام'], ['30d', 'آخر 30 يوم'],
+  ['month', 'هذا الشهر'], ['lastmonth', 'الشهر الماضي'], ['year', 'هذه السنة'], ['custom', 'مخصص'],
+];
+const dayStart = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+// يرجع {from, to} كـ Date (to غير شامل) أو null للكل
+function periodRange(key, customFrom, customTo) {
+  const today = dayStart(new Date());
+  switch (key) {
+    case 'today': return { from: today, to: addDays(today, 1) };
+    case 'yesterday': return { from: addDays(today, -1), to: today };
+    case '7d': return { from: addDays(today, -6), to: addDays(today, 1) };
+    case '30d': return { from: addDays(today, -29), to: addDays(today, 1) };
+    case 'month': return { from: new Date(today.getFullYear(), today.getMonth(), 1), to: addDays(today, 1) };
+    case 'lastmonth': return { from: new Date(today.getFullYear(), today.getMonth() - 1, 1), to: new Date(today.getFullYear(), today.getMonth(), 1) };
+    case 'year': return { from: new Date(today.getFullYear(), 0, 1), to: addDays(today, 1) };
+    case 'custom': {
+      const f = customFrom ? new Date(customFrom + 'T00:00:00') : null;
+      const t = customTo ? addDays(new Date(customTo + 'T00:00:00'), 1) : null;
+      return f || t ? { from: f, to: t } : null;
+    }
+  }
+  return null;
+}
+const periodParams = (r) => { const o = {}; if (r?.from) o.from = r.from.toISOString(); if (r?.to) o.to = r.to.toISOString(); return o; };
+
+// شريط اختيار الفترة: يحفظ الاختيار في localStorage ويستدعي onChange(range)
+function renderPeriodPicker(el, onChange, storeKey = 'period') {
+  const saved = JSON.parse(localStorage.getItem(storeKey) || '{}');
+  const st = { key: saved.key || 'all', from: saved.from || '', to: saved.to || '' };
+  const draw = () => {
+    el.innerHTML = `
+      <div class="flex gap-1.5 overflow-x-auto pb-1 text-sm">
+        ${PERIODS.map(([k, n]) => `<button data-k="${k}" class="px-3 py-1.5 rounded-full border whitespace-nowrap ${st.key === k ? 'bg-brand-600 text-white border-brand-600' : 'bg-white border-slate-300 hover:border-gold-400'}">${n}</button>`).join('')}
+      </div>
+      <div class="${st.key === 'custom' ? 'flex' : 'hidden'} flex-wrap items-center gap-2 mt-2 text-sm">
+        <label class="flex items-center gap-1">من <input type="date" data-f="from" value="${st.from}" class="border border-slate-300 rounded-lg px-2 py-1.5"></label>
+        <label class="flex items-center gap-1">إلى <input type="date" data-f="to" value="${st.to}" class="border border-slate-300 rounded-lg px-2 py-1.5"></label>
+      </div>`;
+    el.querySelectorAll('button[data-k]').forEach((b) => b.onclick = () => {
+      st.key = b.dataset.k;
+      if (st.key === 'custom' && !st.from) { st.from = ymd(addDays(new Date(), -29)); st.to = ymd(new Date()); }
+      save(); draw();
+    });
+    el.querySelectorAll('input[data-f]').forEach((i) => i.onchange = () => { st[i.dataset.f] = i.value; save(); });
+  };
+  const save = () => { localStorage.setItem(storeKey, JSON.stringify(st)); onChange(periodRange(st.key, st.from, st.to), st); };
+  draw();
+  return { range: () => periodRange(st.key, st.from, st.to), state: st };
 }

@@ -20,6 +20,15 @@ function monthRange(m) {
   const end = new Date(Date.UTC(y, mo, 1)).toISOString();
   return { start, end };
 }
+// فلتر الفترة الزمنية على تاريخ النشر (from شامل، to غير شامل)
+function periodFilter(q) {
+  const parts = [], args = [];
+  const from = q.from && !isNaN(new Date(q.from)) ? new Date(q.from).toISOString() : null;
+  const to = q.to && !isNaN(new Date(q.to)) ? new Date(q.to).toISOString() : null;
+  if (from) { parts.push('p.published_at>=?'); args.push(from); }
+  if (to) { parts.push('p.published_at<?'); args.push(to); }
+  return { sql: parts.length ? 'AND ' + parts.join(' AND ') : '', args, from, to };
+}
 const prevMonth = (m) => { const [y, mo] = m.split('-').map(Number); const d = new Date(Date.UTC(y, mo - 2, 1)); return d.toISOString().slice(0, 7); };
 
 const api = {
@@ -30,6 +39,8 @@ const api = {
     if (q.group) { where.push('g.slug=?'); args.push(q.group); }
     if (q.account) { where.push('a.id=?'); args.push(+q.account); }
     if (q.q) { where.push('p.text LIKE ?'); args.push(`%${q.q}%`); }
+    if (q.from && !isNaN(new Date(q.from))) { where.push('p.published_at>=?'); args.push(new Date(q.from).toISOString()); }
+    if (q.to && !isNaN(new Date(q.to))) { where.push('p.published_at<?'); args.push(new Date(q.to).toISOString()); }
     if (q.month) { const r = monthRange(q.month); where.push('p.published_at>=? AND p.published_at<?'); args.push(r.start, r.end); }
     const order = { views: 'COALESCE(p.views,0) DESC', engagement: `${ENG} DESC` }[q.sort] || 'p.published_at DESC';
     const limit = Math.min(+q.limit || 30, 100), offset = +q.offset || 0;
@@ -41,13 +52,43 @@ const api = {
     return { total, rows };
   },
 
-  'GET /api/summary': () => {
+  'GET /api/summary': (q) => {
+    const f = periodFilter(q);
     const byPlatform = db.prepare(`SELECT p.platform, COUNT(*) posts, SUM(COALESCE(views,0)) views, SUM(${ENG}) engagement
-      FROM posts p JOIN accounts a ON a.id=p.account_id WHERE a.active=1 GROUP BY p.platform`).all();
+      FROM posts p JOIN accounts a ON a.id=p.account_id WHERE a.active=1 ${f.sql} GROUP BY p.platform`).all(...f.args);
     const totals = db.prepare(`SELECT COUNT(*) posts, SUM(COALESCE(views,0)) views, SUM(COALESCE(likes,0)) likes,
-      SUM(COALESCE(comments,0)) comments, SUM(COALESCE(shares,0)) shares FROM posts p JOIN accounts a ON a.id=p.account_id WHERE a.active=1`).get();
+      SUM(COALESCE(comments,0)) comments, SUM(COALESCE(shares,0)) shares FROM posts p JOIN accounts a ON a.id=p.account_id WHERE a.active=1 ${f.sql}`).get(...f.args);
     const followers = db.prepare('SELECT SUM(COALESCE(followers,0)) n FROM accounts WHERE active=1').get().n;
     return { totals: { ...totals, followers }, byPlatform };
+  },
+
+  // إحصائيات مفصلة لكل الحسابات ضمن فترة: ?from=ISO&to=ISO&group=&platform=&granularity=day|month&tz=180
+  'GET /api/stats': (q) => {
+    const f = periodFilter(q);
+    const tz = Number.isFinite(+q.tz) ? Math.max(-840, Math.min(840, Math.round(+q.tz))) : 180;
+    const len = q.granularity === 'month' ? 7 : 10;
+    const bucket = `substr(datetime(p.published_at, '${tz >= 0 ? '+' : ''}${tz} minutes'),1,${len})`;
+    const accWhere = ['a.active=1'];
+    const accArgs = [];
+    if (q.group) { accWhere.push('g.slug=?'); accArgs.push(q.group); }
+    if (PLATFORMS.includes(q.platform)) { accWhere.push('a.platform=?'); accArgs.push(q.platform); }
+    const W = accWhere.join(' AND ');
+    const accounts = db.prepare(`SELECT a.id, a.platform, a.handle, a.name, a.url, a.avatar_url, a.followers, a.last_error,
+        g.slug group_slug, g.name group_name,
+        COUNT(p.id) posts, SUM(COALESCE(p.views,0)) views, SUM(COALESCE(p.likes,0)) likes,
+        SUM(COALESCE(p.comments,0)) comments, SUM(COALESCE(p.shares,0)) shares, SUM(CASE WHEN p.id IS NULL THEN 0 ELSE ${ENG} END) engagement,
+        MAX(p.published_at) last_post
+      FROM accounts a JOIN groups g ON g.id=a.group_id
+      LEFT JOIN posts p ON p.account_id=a.id ${f.sql}
+      WHERE ${W} GROUP BY a.id ORDER BY posts DESC, g.sort`).all(...f.args, ...accArgs);
+    const series = db.prepare(`SELECT ${bucket} b, a.id account_id, a.platform, COUNT(*) posts, SUM(COALESCE(p.views,0)) views, SUM(${ENG}) engagement
+      FROM posts p JOIN accounts a ON a.id=p.account_id JOIN groups g ON g.id=a.group_id
+      WHERE ${W} AND p.published_at IS NOT NULL ${f.sql} GROUP BY b, a.id ORDER BY b`).all(...accArgs, ...f.args);
+    const totals = accounts.reduce((t, a) => {
+      for (const k of ['posts', 'views', 'likes', 'comments', 'shares', 'engagement', 'followers']) t[k] += a[k] || 0;
+      return t;
+    }, { posts: 0, views: 0, likes: 0, comments: 0, shares: 0, engagement: 0, followers: 0 });
+    return { from: f.from, to: f.to, granularity: len === 7 ? 'month' : 'day', totals, accounts, series };
   },
 
   'GET /api/months': () => db.prepare(`SELECT DISTINCT substr(published_at,1,7) m FROM posts WHERE published_at IS NOT NULL ORDER BY m DESC`).all().map((r) => r.m),
@@ -126,6 +167,7 @@ const server = http.createServer(async (req, res) => {
   let file = url.pathname === '/' ? '/index.html' : url.pathname;
   if (file === '/groups') file = '/groups.html';
   if (file === '/accounts') file = '/accounts.html';
+  if (file === '/stats') file = '/stats.html';
   const full = path.join(ROOT, 'public', path.normalize(file).replace(/^(\.\.[/\\])+/, ''));
   if (!full.startsWith(path.join(ROOT, 'public')) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
     res.writeHead(404); res.end('Not found'); return;
