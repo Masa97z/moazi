@@ -1,0 +1,66 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { getJSON, num, toISO } from '../util.js';
+
+const CFG_PATH = path.resolve(import.meta.dirname, '../../config/apify.json');
+
+// يجلب أول قيمة موجودة من عدة مسارات محتملة (كل actor يسمي الحقول بشكل مختلف)
+const pick = (o, ...paths) => {
+  for (const p of paths) {
+    const v = p.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
+    if (v !== undefined && v !== null && v !== '') return v;
+  }
+  return null;
+};
+
+function fill(tpl, vars) {
+  return JSON.parse(JSON.stringify(tpl).replace(/\{(handle|url)\}/g, (_, k) => String(vars[k] ?? '').replace(/"/g, '')));
+}
+
+export function apifyAvailable(platform) {
+  if (!process.env.APIFY_TOKEN) return false;
+  const cfg = JSON.parse(fs.readFileSync(CFG_PATH, 'utf8'));
+  return !!cfg[platform];
+}
+
+export async function fetchApify(account, { limit = 30 } = {}) {
+  const token = process.env.APIFY_TOKEN;
+  if (!token) throw new Error('APIFY_TOKEN غير موجود (مطلوب لهذه المنصة)');
+  const cfg = JSON.parse(fs.readFileSync(CFG_PATH, 'utf8'))[account.platform];
+  if (!cfg) throw new Error(`لا يوجد إعداد Apify لمنصة ${account.platform}`);
+  const input = fill(cfg.input, { handle: account.handle, url: account.url.replace(/\/$/, '') });
+  const url = `https://api.apify.com/v2/acts/${cfg.actor}/run-sync-get-dataset-items?token=${token}&timeout=280&clean=true`;
+  const items = await getJSON(url, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input), timeout: 300000,
+  });
+  if (!Array.isArray(items)) throw new Error('استجابة Apify غير متوقعة');
+  if (items[0]?.error || items[0]?.errorDescription) throw new Error(`Apify: ${items[0].error || items[0].errorDescription}`);
+
+  let profile = { external_id: null, name: null, avatar_url: null, followers: null, posts_count: null };
+  const posts = [];
+  for (const it of items) {
+    const author = it.authorMeta || it.author || it.channel || it.user || it.owner || {};
+    profile.name ??= pick(it, 'ownerFullName', 'channelName', 'pageName', 'displayName') || pick(author, 'nickName', 'name', 'fullName', 'displayName');
+    profile.avatar_url ??= pick(author, 'avatar', 'profilePicUrl', 'avatarUrl', 'profile_pic_url') || pick(it, 'avatarUrl', 'channelAvatarUrl', 'profilePicUrl', 'user.profilePic');
+    profile.followers ??= num(pick(author, 'fans', 'followers', 'followerCount', 'followersCount', 'subscriberCount') ?? pick(it, 'followerCount', 'followersCount', 'numberOfSubscribers', 'channelSubscriberCount', 'pageFollowers', 'likes_count'));
+    profile.posts_count ??= num(pick(author, 'video', 'videoCount', 'postsCount') ?? pick(it, 'postsCount', 'channelTotalVideos'));
+    profile.external_id ??= pick(author, 'id') || pick(it, 'ownerId', 'channelId', 'pageId', 'userId');
+
+    const id = pick(it, 'postId', 'id', 'shortCode', 'shortcode', 'videoId', 'post_id');
+    const isProfileRow = it.type === 'profile' || it.rowType === 'profile' || (!pick(it, 'text', 'caption', 'title', 'message') && !pick(it, 'createTimeISO', 'timestamp', 'time', 'date', 'createTime'));
+    if (!id || isProfileRow) continue;
+    posts.push({
+      external_id: String(id),
+      url: pick(it, 'webVideoUrl', 'postUrl', 'url', 'link', 'permalink', 'topLevelUrl'),
+      text: pick(it, 'text', 'caption', 'title', 'message', 'description') || '',
+      media_type: String(pick(it, 'type', 'mediaType', 'productType') || 'post').toLowerCase(),
+      thumbnail_url: pick(it, 'videoMeta.coverUrl', 'covers.0', 'displayUrl', 'thumbnailUrl', 'thumbnail', 'media.0.thumbnail', 'mediaUrls.0', 'full_picture', 'images.0'),
+      published_at: toISO(pick(it, 'createTimeISO', 'timestamp', 'date', 'time', 'createTime', 'publishedAt', 'created_time', 'taken_at')),
+      views: num(pick(it, 'playCount', 'viewCount', 'videoViewCount', 'videoPlayCount', 'views', 'viewsCount')),
+      likes: num(pick(it, 'diggCount', 'likesCount', 'likeCount', 'likes', 'reactionsCount', 'reactions')),
+      comments: num(pick(it, 'commentCount', 'commentsCount', 'replyCount', 'comments', 'numberOfComments')),
+      shares: num(pick(it, 'shareCount', 'sharesCount', 'repostCount', 'shares', 'reshareCount')),
+    });
+  }
+  return { source: `apify:${cfg.actor}`, profile, posts: posts.slice(0, limit) };
+}

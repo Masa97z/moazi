@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<title>المنشورات | الفادي</title>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.png">
+<meta name="theme-color" content="#0f6655">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>body{font-family:'Tajawal',system-ui,sans-serif}.line-clamp-3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}</style>
+<script src="/app.js"></script>
+</head>
+<body class="bg-[#f8f6f1] text-slate-800 min-h-screen">
+<div id="nav"></div>
+<main class="max-w-7xl mx-auto px-3 sm:px-4 py-4 space-y-4">
+  <section id="summary" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3"></section>
+
+  <section class="bg-white rounded-2xl border border-slate-200 p-3 flex flex-wrap gap-2 items-center">
+    <input id="q" type="search" placeholder="بحث في المنشورات..." class="flex-1 min-w-[160px] border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+    <select id="group" class="border border-slate-300 rounded-lg px-2 py-2 text-sm"><option value="">كل المجموعات</option></select>
+    <select id="month" class="border border-slate-300 rounded-lg px-2 py-2 text-sm"><option value="">كل الأشهر</option></select>
+    <select id="sort" class="border border-slate-300 rounded-lg px-2 py-2 text-sm">
+      <option value="newest">الأحدث أولاً</option>
+      <option value="views">الأكثر مشاهدة</option>
+      <option value="engagement">الأكثر تفاعلاً</option>
+    </select>
+  </section>
+
+  <div id="platformTabs" class="flex gap-2 overflow-x-auto pb-1 text-sm"></div>
+
+  <p id="count" class="text-sm text-slate-500"></p>
+  <section id="posts" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3"></section>
+  <div class="text-center py-4"><button id="more" class="hidden px-5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-sm">عرض المزيد</button></div>
+</main>
+
+<script>
+renderNav('/');
+const st = { platform: '', offset: 0, limit: 24 };
+const POSTS = {};
+
+async function loadSummary() {
+  const s = await api('/api/summary');
+  const t = s.totals;
+  const cards = [
+    ['المنشورات', t.posts, '📝'], ['المشاهدات', t.views, '👁️'], ['الإعجابات', t.likes, '❤️'],
+    ['التعليقات', t.comments, '💬'], ['المشاركات', t.shares, '🔁'], ['المتابعون', t.followers, '👥'],
+  ];
+  summary.innerHTML = cards.map(([l, v, i]) => `
+    <div class="bg-white rounded-2xl border border-slate-200 border-b-4 border-b-gold-400 p-3 sm:p-4">
+      <div class="text-xs text-slate-500">${i} ${l}</div>
+      <div class="text-xl sm:text-2xl font-extrabold mt-1 text-brand-700">${fmt(v || 0)}</div>
+    </div>`).join('');
+  const byP = Object.fromEntries(s.byPlatform.map((r) => [r.platform, r.posts]));
+  platformTabs.innerHTML = [['', 'الكل', t.posts], ...Object.keys(PLATFORMS).map((k) => [k, PLATFORMS[k].name, byP[k] || 0])]
+    .map(([k, n, c]) => `<button data-p="${k}" class="ptab flex items-center gap-1.5 px-3 py-1.5 rounded-full border whitespace-nowrap ${st.platform === k ? 'bg-brand-600 text-white border-brand-600' : 'bg-white border-slate-300'}">
+      ${k ? badge(k, 'w-5 h-5 text-[9px]') : ''}${n}<span class="opacity-70 text-xs">(${fmt(c)})</span></button>`).join('');
+  document.querySelectorAll('.ptab').forEach((b) => b.onclick = () => { st.platform = b.dataset.p; loadSummary(); loadPosts(true); });
+}
+
+async function loadFilters() {
+  const [g, months] = await Promise.all([api('/api/groups'), api('/api/months')]);
+  group.innerHTML += g.groups.map((x) => `<option value="${x.slug}">${esc(x.name)}</option>`).join('');
+  month.innerHTML += months.map((m) => `<option value="${m}">${monthName(m)}</option>`).join('');
+}
+
+function postCard(p) {
+  const stat = (i, v, t) => v === null || v === undefined ? '' : `<span title="${t}" class="flex items-center gap-1">${i} ${fmt(v)}</span>`;
+  return `
+  <article class="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col hover:shadow-md transition">
+    <header class="flex items-center gap-2 p-3">
+      ${p.avatar_url ? `<img src="${esc(p.avatar_url)}" class="w-9 h-9 rounded-full object-cover bg-slate-100" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'">` : ''}
+      <div class="min-w-0 flex-1">
+        <div class="font-bold text-sm truncate">${esc(p.account_name || p.handle)}</div>
+        <div class="text-xs text-slate-500 truncate">${esc(p.group_name)} · ${timeAgo(p.published_at)}</div>
+      </div>
+      ${badge(p.platform)}
+    </header>
+    ${p.thumbnail_url || (embedUrl(p) && ['youtube','tiktok','instagram'].includes(p.platform)) ? `<button type="button" onclick="openPlayer(POSTS[${p.id}])" class="group relative block w-full bg-slate-900 aspect-video">
+      ${p.thumbnail_url ? `<img src="${esc(p.thumbnail_url)}" class="w-full h-full object-cover" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'">` : ''}
+      ${embedUrl(p) ? `<span class="absolute inset-0 flex items-center justify-center"><span class="w-14 h-14 rounded-full bg-brand-600/90 group-hover:bg-gold-500 text-white text-2xl flex items-center justify-center shadow-lg transition">▶</span></span>` : ''}
+    </button>` : ''}
+    <a href="${esc(p.url)}" target="_blank" rel="noopener" class="px-3 pt-2 text-sm leading-6 line-clamp-3 whitespace-pre-line flex-1">${esc(p.text) || '<span class="text-slate-400">بدون نص</span>'}</a>
+    <footer class="flex flex-wrap gap-x-3 gap-y-1 px-3 py-2.5 mt-2 border-t border-slate-100 text-xs text-slate-600">
+      ${stat('👁️', p.views, 'مشاهدات')}${stat('❤️', p.likes, 'إعجابات')}${stat('💬', p.comments, 'تعليقات')}${stat('🔁', p.shares, 'مشاركات')}
+      <span class="ms-auto font-bold text-brand-700" title="مجموع التفاعل">⚡ ${fmt(p.engagement)}</span>
+    </footer>
+  </article>`;
+}
+
+async function loadPosts(reset) {
+  if (reset) { st.offset = 0; posts.innerHTML = ''; }
+  const params = new URLSearchParams({ limit: st.limit, offset: st.offset, sort: sort.value });
+  if (st.platform) params.set('platform', st.platform);
+  if (group.value) params.set('group', group.value);
+  if (month.value) params.set('month', month.value);
+  if (q.value.trim()) params.set('q', q.value.trim());
+  const r = await api('/api/posts?' + params);
+  r.rows.forEach((p) => POSTS[p.id] = p);
+  posts.insertAdjacentHTML('beforeend', r.rows.map(postCard).join(''));
+  st.offset += r.rows.length;
+  count.textContent = r.total ? `${fmt(r.total)} منشور` : '';
+  if (!r.total && reset) posts.innerHTML = '<div class="col-span-full text-center text-slate-500 py-16">لا توجد منشورات بعد. اضغط "تحديث" لجلب البيانات، أو راجع صفحة <a class="text-brand-700 underline" href="/accounts">الحسابات</a>.</div>';
+  more.classList.toggle('hidden', st.offset >= r.total);
+}
+
+let t;
+q.oninput = () => { clearTimeout(t); t = setTimeout(() => loadPosts(true), 350); };
+[group, month, sort].forEach((el) => el.onchange = () => loadPosts(true));
+more.onclick = () => loadPosts(false);
+window.onSyncDone = () => { loadSummary(); loadPosts(true); };
+loadFilters().then(() => { const g = new URLSearchParams(location.search).get('group'); if (g) group.value = g; loadPosts(true); }); loadSummary();
+</script>
+</body>
+</html>

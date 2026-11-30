@@ -1,0 +1,13 @@
+services:
+  alfadi:
+    build: .
+    container_name: alfadi-media
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - PORT=3000
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./data:/app/data                       # قاعدة البيانات SQLite تبقى بعد إعادة التشغيل
+      - ./config:/app/config:ro                # تعديل المجموعات بدون إعادة بناء الصورة

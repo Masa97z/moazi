@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<title>المجموعات | الفادي</title>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.png">
+<meta name="theme-color" content="#0f6655">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>body{font-family:'Tajawal',system-ui,sans-serif}.line-clamp-3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}</style>
+<script src="/app.js"></script>
+</head>
+<body class="bg-[#f8f6f1] text-slate-800 min-h-screen">
+<div id="nav"></div>
+<main class="max-w-7xl mx-auto px-3 sm:px-4 py-4 space-y-4">
+  <div class="flex flex-wrap items-center gap-2 justify-between">
+    <h1 class="text-xl sm:text-2xl font-extrabold">المجموعات والإحصائيات الشهرية</h1>
+    <div class="flex gap-2">
+      <select id="project" class="border border-slate-300 rounded-lg px-2 py-2 text-sm bg-white"><option value="">كل المشاريع</option></select>
+      <select id="month" class="border border-slate-300 rounded-lg px-2 py-2 text-sm bg-white"></select>
+    </div>
+  </div>
+  <section id="cards" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></section>
+</main>
+<script>
+renderNav('/groups');
+let data;
+
+const delta = (cur, prev) => {
+  if (!prev) return '';
+  const d = ((cur - prev) / prev) * 100;
+  if (!isFinite(d) || Math.abs(d) < 0.5) return '';
+  return `<span class="text-[11px] font-bold ${d > 0 ? 'text-brand-600' : 'text-rose-600'}">${d > 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(0)}%</span>`;
+};
+
+function card(g) {
+  const s = g.stats, p = g.previous;
+  const stat = (label, k, icon) => `
+    <div class="bg-brand-50/60 rounded-xl p-2.5">
+      <div class="text-[11px] text-slate-500">${icon} ${label}</div>
+      <div class="flex items-baseline gap-1.5"><span class="text-lg font-extrabold">${fmt(s[k])}</span>${delta(s[k], p[k])}</div>
+    </div>`;
+  const byP = Object.fromEntries(s.byPlatform.map((r) => [r.platform, r]));
+  return `
+  <article class="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-brand-600 p-4 flex flex-col gap-4">
+    <header class="flex items-center gap-3">
+      <div class="w-14 h-14 rounded-2xl bg-brand-50 ring-2 ring-gold-300 overflow-hidden flex items-center justify-center shrink-0">
+        ${g.logo ? `<img src="${esc(g.logo)}" class="w-full h-full object-cover" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode('${esc(g.name).trim()[0] || '?'}'))">` : `<span class="text-2xl font-extrabold text-brand-700">${esc(g.name).trim()[0]}</span>`}
+      </div>
+      <div class="min-w-0 flex-1">
+        <h2 class="font-extrabold truncate">${esc(g.name)}</h2>
+        <div class="text-xs text-gold-700 truncate">${esc(g.project)}</div>
+        <div class="flex gap-1 mt-1.5">${g.platforms.map((x) => badge(x, 'w-5 h-5 text-[9px]')).join('')}</div>
+      </div>
+    </header>
+    <div class="grid grid-cols-3 gap-2">
+      ${stat('المتابعون', 'followers', '👥')}${stat('المنشورات', 'posts', '📝')}${stat('المشاهدات', 'views', '👁️')}
+      ${stat('الإعجابات', 'likes', '❤️')}${stat('التعليقات', 'comments', '💬')}${stat('التفاعل', 'engagement', '⚡')}
+    </div>
+    <ul class="divide-y divide-slate-100 text-sm">
+      ${g.accounts.map((a) => `
+        <li class="flex items-center gap-2 py-2">
+          ${badge(a.platform)}
+          <a href="${esc(a.url)}" target="_blank" rel="noopener" class="truncate flex-1 hover:text-brand-700" dir="ltr" style="text-align:right">@${esc(a.handle || a.name || '')}</a>
+          ${a.last_error ? `<span title="${esc(a.last_error)}" class="text-rose-500 text-xs cursor-help">⚠️ خطأ</span>` : ''}
+          <span class="text-xs text-slate-500 whitespace-nowrap">${fmt(a.followers)} متابع</span>
+          <span class="text-xs text-slate-400 whitespace-nowrap">${fmt(byP[a.platform]?.posts || 0)} منشور</span>
+        </li>`).join('')}
+    </ul>
+    <a href="/?group=${g.slug}" class="mt-auto text-center text-sm text-brand-700 hover:underline">عرض منشورات المجموعة ←</a>
+  </article>`;
+}
+
+function render() {
+  const list = data.groups.filter((g) => !project.value || g.project === project.value);
+  cards.innerHTML = list.map(card).join('') || '<p class="text-slate-500">لا توجد مجموعات</p>';
+}
+
+async function load() {
+  data = await api('/api/groups?month=' + (month.value || ''));
+  render();
+}
+
+(async () => {
+  const months = await api('/api/months');
+  const now = new Date().toISOString().slice(0, 7);
+  if (!months.includes(now)) months.unshift(now);
+  month.innerHTML = months.map((m) => `<option value="${m}">${monthName(m)}</option>`).join('');
+  await load();
+  project.innerHTML += [...new Set(data.groups.map((g) => g.project))].map((p) => `<option>${esc(p)}</option>`).join('');
+})();
+month.onchange = load;
+project.onchange = render;
+window.onSyncDone = load;
+</script>
+</body>
+</html>

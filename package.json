@@ -1,0 +1,12 @@
+{
+  "name": "almoazi-monitor",
+  "version": "1.0.0",
+  "description": "الفادي - الإعلام الموازي: رصد صفحات التواصل الاجتماعي وإحصائياتها",
+  "type": "module",
+  "main": "server.js",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node server.js",
+    "fetch": "node src/cli-fetch.js"
+  }
+}

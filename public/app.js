@@ -1,0 +1,150 @@
+// ألوان هوية الفادي (من اللوكو): أخضر #0f6655 وذهبي #c09962
+if (window.tailwind) tailwind.config = { theme: { extend: { colors: {
+  brand: { 50:'#eef7f4',100:'#d5ece5',200:'#a9d8ca',300:'#73bca7',400:'#3f9b83',500:'#1d7f68',600:'#0f6655',700:'#0c5547',800:'#0b443a',900:'#09382f' },
+  gold:  { 50:'#faf6ef',100:'#f3eadb',200:'#e6d3b5',300:'#d6b98b',400:'#c9a673',500:'#c09962',600:'#a67f4a',700:'#86653c',800:'#6b5132',900:'#58432a' },
+} } } };
+
+// أدوات مشتركة لكل الصفحات
+const PLATFORMS = {
+  youtube:   { name: 'يوتيوب',   color: 'bg-red-600',     ring: 'ring-red-200',    short: 'YT' },
+  facebook:  { name: 'فيسبوك',   color: 'bg-blue-600',    ring: 'ring-blue-200',   short: 'FB' },
+  instagram: { name: 'انستغرام', color: 'bg-gradient-to-tr from-yellow-400 via-pink-500 to-purple-600', ring: 'ring-pink-200', short: 'IG' },
+  tiktok:    { name: 'تيك توك',  color: 'bg-black',       ring: 'ring-slate-300',  short: 'TT' },
+  telegram:  { name: 'تيليجرام', color: 'bg-sky-500',     ring: 'ring-sky-200',    short: 'TG' },
+};
+
+const fmt = (n) => {
+  if (n === null || n === undefined) return '—';
+  n = Number(n);
+  if (Math.abs(n) >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M';
+  if (Math.abs(n) >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K';
+  return n.toLocaleString('en-US');
+};
+
+const timeAgo = (iso) => {
+  if (!iso) return '';
+  const s = (Date.now() - new Date(iso)) / 1000;
+  if (s < 60) return 'الآن';
+  if (s < 3600) return `قبل ${Math.floor(s / 60)} دقيقة`;
+  if (s < 86400) return `قبل ${Math.floor(s / 3600)} ساعة`;
+  if (s < 86400 * 30) return `قبل ${Math.floor(s / 86400)} يوم`;
+  return new Date(iso).toLocaleDateString('ar-IQ', { year: 'numeric', month: 'short', day: 'numeric' });
+};
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const badge = (p, size = 'w-6 h-6 text-[10px]') => {
+  const c = PLATFORMS[p] || { color: 'bg-slate-400', short: '?', name: p };
+  return `<span title="${c.name}" class="${c.color} ${size} inline-flex items-center justify-center rounded-full text-white font-bold shrink-0">${c.short}</span>`;
+};
+
+const api = async (path, opts) => {
+  const r = await fetch(path, opts);
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
+  return r.json();
+};
+
+const monthName = (m) => new Date(m + '-01T00:00:00Z').toLocaleDateString('ar-IQ', { year: 'numeric', month: 'long', timeZone: 'UTC' });
+
+function renderNav(active) {
+  const links = [['/', 'المنشورات'], ['/groups', 'المجموعات'], ['/accounts', 'الحسابات والتحديث']];
+  document.getElementById('nav').innerHTML = `
+  <header class="bg-white/95 backdrop-blur border-b-2 border-gold-400 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
+      <a href="/" class="flex items-center gap-2 font-extrabold text-lg text-brand-700 whitespace-nowrap"><img src="/logo.png" alt="الفادي" class="w-9 h-9"><span>الفادي <span class="hidden sm:inline text-sm font-medium text-gold-600">| الإعلام الموازي</span></span></a>
+      <nav class="flex gap-1 overflow-x-auto text-sm">
+        ${links.map(([h, t]) => `<a href="${h}" class="px-3 py-1.5 rounded-lg whitespace-nowrap ${active === h ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-brand-50 hover:text-brand-700'}">${t}</a>`).join('')}
+      </nav>
+      <button id="refreshBtn" class="hidden sm:inline-flex items-center gap-1 text-sm px-3 py-1.5 rounded-lg border border-gold-400 text-gold-700 hover:bg-gold-50">🔄 <span>تحديث</span></button>
+    </div>
+    <div id="syncBar" class="hidden h-1 bg-gold-100"><div class="h-1 bg-gold-500 transition-all" style="width:0"></div></div>
+  </header>`;
+  document.getElementById('refreshBtn').onclick = () => startRefresh();
+  pollStatus();
+}
+
+async function startRefresh(params = '') {
+  await api('/api/refresh' + params, { method: 'POST' });
+  pollStatus(true);
+}
+
+let pollTimer;
+async function pollStatus(force) {
+  clearTimeout(pollTimer);
+  const s = await api('/api/status').catch(() => null);
+  if (!s) return;
+  const bar = document.getElementById('syncBar');
+  const btn = document.getElementById('refreshBtn');
+  if (s.running) {
+    bar.classList.remove('hidden');
+    bar.firstElementChild.style.width = `${s.total ? (s.progress / s.total) * 100 : 5}%`;
+    btn.querySelector('span').textContent = `${s.progress}/${s.total}`;
+    btn.disabled = true;
+    pollTimer = setTimeout(() => pollStatus(true), 2500);
+  } else {
+    bar.classList.add('hidden');
+    btn.querySelector('span').textContent = 'تحديث';
+    btn.disabled = false;
+    if (force && typeof window.onSyncDone === 'function') window.onSyncDone();
+  }
+}
+
+// ===== تشغيل الفيديو داخل المنصة =====
+function embedUrl(p) {
+  const url = p.url || '';
+  const t = (p.media_type || '').toLowerCase();
+  const isVideo = /video|reel|short|clip/.test(t) || /\/(videos|reel|reels|watch)\b/.test(url);
+  switch (p.platform) {
+    case 'youtube': return `https://www.youtube.com/embed/${encodeURIComponent(p.external_id)}?autoplay=1&rel=0`;
+    case 'tiktok': {
+      const id = url.match(/\/video\/(\d+)/)?.[1] || (/^\d+$/.test(p.external_id) ? p.external_id : null);
+      return id ? `https://www.tiktok.com/embed/v2/${id}` : null;
+    }
+    case 'instagram': {
+      const m = url.match(/instagram\.com\/(p|reel|reels|tv)\/([^/?#]+)/);
+      return m ? `https://www.instagram.com/${m[1] === 'reels' ? 'reel' : m[1]}/${m[2]}/embed` : null;
+    }
+    case 'facebook':
+      if (!url) return null;
+      return isVideo
+        ? `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false&autoplay=true`
+        : `https://www.facebook.com/plugins/post.php?href=${encodeURIComponent(url)}&show_text=true`;
+    case 'telegram': return url ? `${url}?embed=1&mode=tme` : null;
+  }
+  return null;
+}
+const isVertical = (p) => p.platform === 'tiktok' || p.platform === 'instagram' || p.platform === 'telegram' || /short|reel/.test(p.media_type || '');
+
+function openPlayer(p) {
+  const src = embedUrl(p);
+  if (!src) { window.open(p.url, '_blank', 'noopener'); return; }
+  let m = document.getElementById('playerModal');
+  if (!m) {
+    document.body.insertAdjacentHTML('beforeend', `
+    <div id="playerModal" class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-2 sm:p-6">
+      <div class="bg-white rounded-2xl overflow-hidden w-full flex flex-col max-h-full shadow-2xl">
+        <div class="flex items-center gap-2 px-3 py-2 border-b-2 border-gold-400">
+          <span id="pmBadge"></span>
+          <div id="pmTitle" class="font-bold text-sm truncate flex-1"></div>
+          <a id="pmOpen" target="_blank" rel="noopener" class="text-xs text-brand-700 hover:underline whitespace-nowrap">فتح في المنصة الأصلية ↗</a>
+          <button id="pmClose" class="w-8 h-8 rounded-full hover:bg-slate-100 text-xl leading-none" aria-label="إغلاق">×</button>
+        </div>
+        <div id="pmBody" class="bg-black flex-1 overflow-auto"></div>
+      </div>
+    </div>`);
+    m = document.getElementById('playerModal');
+    const close = () => { m.classList.add('hidden'); document.getElementById('pmBody').innerHTML = ''; document.body.style.overflow = ''; };
+    m.addEventListener('click', (e) => { if (e.target === m) close(); });
+    document.getElementById('pmClose').onclick = close;
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  }
+  const vertical = isVertical(p);
+  m.firstElementChild.style.maxWidth = vertical ? '420px' : '960px';
+  document.getElementById('pmBadge').innerHTML = badge(p.platform);
+  document.getElementById('pmTitle').textContent = (p.text || '').split('\n')[0] || p.account_name || '';
+  document.getElementById('pmOpen').href = p.url;
+  document.getElementById('pmBody').innerHTML = `<div class="relative w-full" style="${vertical ? 'height:min(78vh,740px)' : 'aspect-ratio:16/9'}">
+    <iframe src="${esc(src)}" class="absolute inset-0 w-full h-full bg-white" allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+  m.classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}

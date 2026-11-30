@@ -1,0 +1,48 @@
+{
+  "_comment": "إعدادات Apify الاحتياطية. {handle} و {url} تُستبدل تلقائياً. يمكنك تغيير الـ actor لأي منصة.",
+  "tiktok": {
+    "actor": "clockworks~tiktok-scraper",
+    "input": {
+      "profiles": [
+        "{handle}"
+      ],
+      "resultsPerPage": 30,
+      "shouldDownloadVideos": false,
+      "shouldDownloadCovers": false,
+      "shouldDownloadSubtitles": false
+    }
+  },
+  "instagram": {
+    "actor": "apify~instagram-scraper",
+    "input": {
+      "directUrls": [
+        "{url}"
+      ],
+      "resultsType": "posts",
+      "resultsLimit": 30,
+      "addParentData": true
+    }
+  },
+  "facebook": {
+    "actor": "apify~facebook-posts-scraper",
+    "input": {
+      "startUrls": [
+        {
+          "url": "{url}"
+        }
+      ],
+      "resultsLimit": 30
+    }
+  },
+  "youtube": {
+    "actor": "streamers~youtube-scraper",
+    "input": {
+      "startUrls": [
+        {
+          "url": "{url}/videos"
+        }
+      ],
+      "maxResults": 30
+    }
+  }
+}

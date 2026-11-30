@@ -1,0 +1,273 @@
+{
+  "projects": {
+    "main": "المشروع الأول",
+    "basra": "مشروع قنوات اليوتيوب وصفحاتها الموازية (فريق البصرة)"
+  },
+  "groups": [
+    {
+      "slug": "iraqsic",
+      "name": "مركز الإعلام الشيعي (iraqsic)",
+      "project": "main",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "instagram",
+          "url": "https://www.instagram.com/iraqsic"
+        },
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/IRAQSIC"
+        },
+        {
+          "platform": "tiktok",
+          "url": "https://www.tiktok.com/@IRAQSIC"
+        },
+        {
+          "platform": "youtube",
+          "url": "https://www.youtube.com/@iraqsic"
+        }
+      ]
+    },
+    {
+      "slug": "shia-news-tv",
+      "name": "الشيعة نيوز (shia.news.tv)",
+      "project": "main",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "instagram",
+          "url": "https://www.instagram.com/shia.news.tv/"
+        },
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/profile.php?id=61577312379739"
+        },
+        {
+          "platform": "youtube",
+          "url": "https://www.youtube.com/@shia.news.t"
+        },
+        {
+          "platform": "tiktok",
+          "url": "https://www.tiktok.com/@shia.news.tv"
+        }
+      ]
+    },
+    {
+      "slug": "shiaplus",
+      "name": "شيعة بلاس (ShiaPlus)",
+      "project": "main",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "youtube",
+          "url": "https://www.youtube.com/@ShiaPlus.iq1"
+        },
+        {
+          "platform": "tiktok",
+          "url": "https://www.tiktok.com/@shiaplus.iq"
+        },
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/ShiaPlus.iq"
+        }
+      ]
+    },
+    {
+      "slug": "shiatrend",
+      "name": "شيعة ترند (shiatrend)",
+      "project": "main",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "instagram",
+          "url": "https://www.instagram.com/shiatrend.iq/"
+        },
+        {
+          "platform": "youtube",
+          "url": "https://www.youtube.com/@shiatrend_iq"
+        },
+        {
+          "platform": "tiktok",
+          "url": "https://www.tiktok.com/@shiatrend.iq"
+        },
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/profile.php?id=61582004326133"
+        }
+      ]
+    },
+    {
+      "slug": "news61tv",
+      "name": "news61tv",
+      "project": "main",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "instagram",
+          "url": "https://www.instagram.com/news61tv/"
+        },
+        {
+          "platform": "tiktok",
+          "url": "https://www.tiktok.com/@news61tv"
+        },
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/profile.php?id=61579974985046"
+        }
+      ]
+    },
+    {
+      "slug": "al-sistani",
+      "name": "السيستاني (al.sistani)",
+      "project": "main",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "instagram",
+          "url": "https://www.instagram.com/al.sistanii/"
+        },
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/AlSistani.Fatwa"
+        },
+        {
+          "platform": "tiktok",
+          "url": "https://www.tiktok.com/@al.sistani"
+        },
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/profile.php?id=61574094275586"
+        }
+      ]
+    },
+    {
+      "slug": "irth-a8",
+      "name": "استفتاءات السيد السيستاني (irth.a8)",
+      "project": "main",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "instagram",
+          "url": "https://www.instagram.com/irth.a8/"
+        },
+        {
+          "platform": "youtube",
+          "url": "https://www.youtube.com/@irth.a8"
+        },
+        {
+          "platform": "tiktok",
+          "url": "https://www.tiktok.com/@irth.a8"
+        },
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/profile.php?id=61574157748370"
+        }
+      ]
+    },
+    {
+      "slug": "lligq9",
+      "name": "مقتطفات من محاضرات السيد موسى العلي",
+      "project": "main",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "youtube",
+          "url": "https://www.youtube.com/@lligq9"
+        }
+      ]
+    },
+    {
+      "slug": "p2hhh",
+      "name": "علماء غير مكتشفين",
+      "project": "main",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "youtube",
+          "url": "https://www.youtube.com/@p2hhh"
+        }
+      ]
+    },
+    {
+      "slug": "there7here",
+      "name": "قناة من هناك وهنا",
+      "project": "basra",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "youtube",
+          "url": "https://www.youtube.com/@there7here"
+        }
+      ]
+    },
+    {
+      "slug": "dawha",
+      "name": "قناة الدوحة الهاشمية",
+      "project": "basra",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "youtube",
+          "url": "https://www.youtube.com/@user-dawha"
+        }
+      ]
+    },
+    {
+      "slug": "al-murjaiyia",
+      "name": "قناة خطب المرجعية",
+      "project": "basra",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "youtube",
+          "url": "https://www.youtube.com/@al-murjaiyia"
+        }
+      ]
+    },
+    {
+      "slug": "mah7atat",
+      "name": "محطات",
+      "project": "basra",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "instagram",
+          "url": "https://www.instagram.com/mah7atat"
+        },
+        {
+          "platform": "tiktok",
+          "url": "https://www.tiktok.com/@mah7tata"
+        },
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/share/196q3MjW8L/"
+        },
+        {
+          "platform": "telegram",
+          "url": "https://t.me/mah7atat"
+        }
+      ]
+    },
+    {
+      "slug": "ai-shia313",
+      "name": "مشروع شيعة AI",
+      "project": "basra",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "youtube",
+          "url": "https://www.youtube.com/@ai_shia313"
+        },
+        {
+          "platform": "instagram",
+          "url": "https://www.instagram.com/ai_shia313"
+        },
+        {
+          "platform": "tiktok",
+          "url": "https://www.tiktok.com/@.ai2681",
+          "note": "الرابط الأصلي كان مقطوعاً، تأكد من المعرّف"
+        }
+      ]
+    }
+  ]
+}

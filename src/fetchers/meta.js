@@ -1,0 +1,108 @@
+import { getJSON, num } from '../util.js';
+
+const base = () => `https://graph.facebook.com/${process.env.META_GRAPH_VERSION || 'v21.0'}`;
+let cache = null; // { pages: Map(key -> {id, token}), igIds: [{id, username}] }
+
+async function loadMeta() {
+  if (cache && Date.now() - cache.at < 30 * 60 * 1000) return cache;
+  const token = process.env.META_ACCESS_TOKEN;
+  if (!token) throw new Error('META_ACCESS_TOKEN غير موجود');
+  const pages = new Map();
+  const igIds = [];
+  let firstErr = null;
+  try {
+    let url = `${base()}/me/accounts?fields=id,name,username,access_token,instagram_business_account{id,username}&limit=100&access_token=${token}`;
+    while (url) {
+      const r = await getJSON(url);
+      for (const p of r.data || []) {
+        const entry = { id: p.id, token: p.access_token };
+        pages.set(p.id, entry);
+        if (p.username) pages.set(p.username.toLowerCase(), entry);
+        if (p.instagram_business_account) igIds.push({ ...p.instagram_business_account, token: p.access_token });
+      }
+      url = r.paging?.next || null;
+    }
+  } catch (e) {
+    firstErr = e;
+    // قد يكون التوكن توكن صفحة وليس توكن مستخدم
+    try {
+      const me = await getJSON(`${base()}/me?fields=id,name,username,instagram_business_account{id,username}&access_token=${token}`);
+      const entry = { id: me.id, token };
+      pages.set(me.id, entry);
+      if (me.username) pages.set(me.username.toLowerCase(), entry);
+      if (me.instagram_business_account) igIds.push({ ...me.instagram_business_account, token });
+    } catch (e2) {
+      throw new Error(`فشل الاتصال بـ Meta Graph: ${firstErr.message}`);
+    }
+  }
+  cache = { at: Date.now(), pages, igIds };
+  return cache;
+}
+
+export async function metaStatus() {
+  cache = null;
+  const m = await loadMeta();
+  return { pages: [...new Set([...m.pages.values()].map((p) => p.id))].length, instagram: m.igIds.map((i) => i.username) };
+}
+
+export async function fetchFacebook(account, { limit = 25 } = {}) {
+  const id = account.external_id || account.handle;
+  if (!id) throw new Error('رابط فيسبوك غير مدعوم في Graph API (رابط مشاركة)، يحتاج رابط الصفحة الأصلي');
+  const m = await loadMeta();
+  const page = m.pages.get(String(id).toLowerCase()) || m.pages.get(String(id));
+  const token = page?.token || process.env.META_ACCESS_TOKEN;
+  const p = await getJSON(`${base()}/${encodeURIComponent(id)}?fields=id,name,username,fan_count,followers_count,picture.type(large){url}&access_token=${token}`);
+  const r = await getJSON(`${base()}/${p.id}/posts?fields=id,message,story,created_time,permalink_url,full_picture,status_type,shares,reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0)&limit=${limit}&access_token=${token}`);
+  return {
+    source: 'meta-graph',
+    profile: {
+      external_id: p.id, name: p.name, avatar_url: p.picture?.data?.url,
+      followers: num(p.followers_count ?? p.fan_count), posts_count: null,
+    },
+    posts: (r.data || []).map((x) => ({
+      external_id: x.id,
+      url: x.permalink_url,
+      text: x.message || x.story || '',
+      media_type: x.status_type || 'post',
+      thumbnail_url: x.full_picture,
+      published_at: x.created_time,
+      views: null,
+      likes: num(x.reactions?.summary?.total_count),
+      comments: num(x.comments?.summary?.total_count),
+      shares: num(x.shares?.count),
+    })),
+  };
+}
+
+export async function fetchInstagram(account, { limit = 25 } = {}) {
+  const m = await loadMeta();
+  if (!m.igIds.length) throw new Error('التوكن غير مربوط بحساب انستغرام بزنس، لا يمكن استخدام business_discovery');
+  const handle = account.handle.toLowerCase();
+  const own = m.igIds.find((i) => i.username?.toLowerCase() === handle);
+  const mediaFields = `id,caption,media_type,media_product_type,media_url,thumbnail_url,permalink,timestamp,like_count,comments_count`;
+  let u;
+  if (own) {
+    u = await getJSON(`${base()}/${own.id}?fields=id,username,name,profile_picture_url,followers_count,media_count,media.limit(${limit}){${mediaFields},insights.metric(views)}&access_token=${own.token}`)
+      .catch(() => getJSON(`${base()}/${own.id}?fields=id,username,name,profile_picture_url,followers_count,media_count,media.limit(${limit}){${mediaFields}}&access_token=${own.token}`));
+  } else {
+    const via = m.igIds[0];
+    const r = await getJSON(`${base()}/${via.id}?fields=business_discovery.username(${encodeURIComponent(account.handle)}){id,username,name,profile_picture_url,followers_count,media_count,media.limit(${limit}){${mediaFields}}}&access_token=${via.token}`);
+    u = r.business_discovery;
+  }
+  return {
+    source: 'meta-graph',
+    profile: { external_id: u.id, name: u.name || u.username, avatar_url: u.profile_picture_url, followers: num(u.followers_count), posts_count: num(u.media_count) },
+    posts: (u.media?.data || []).map((x) => ({
+      external_id: x.id,
+      url: x.permalink,
+      text: x.caption || '',
+      media_type: (x.media_product_type === 'REELS' ? 'reel' : (x.media_type || '')).toLowerCase(),
+      thumbnail_url: x.thumbnail_url || (x.media_type !== 'VIDEO' ? x.media_url : null),
+      published_at: x.timestamp,
+      views: num(x.insights?.data?.[0]?.values?.[0]?.value),
+      likes: num(x.like_count),
+      comments: num(x.comments_count),
+      shares: null,
+    })),
+  };
+}
