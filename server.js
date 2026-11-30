@@ -134,7 +134,7 @@ const server = http.createServer(async (req, res) => {
   fs.createReadStream(full).pipe(res);
 });
 
-const PORT = +process.env.PORT || 3000;
+const PORT = +process.env.PORT || 5806;
 server.listen(PORT, () => {
   console.log(`✅ المنصة تعمل على http://localhost:${PORT}`);
   const mins = +(process.env.FETCH_INTERVAL_MINUTES ?? 60);

@@ -5,9 +5,9 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      - PORT=3000
+      - PORT=5806
     ports:
-      - "3000:3000"
+      - "5806:5806"
     volumes:
       - ./data:/app/data                       # قاعدة البيانات SQLite تبقى بعد إعادة التشغيل
       - ./config:/app/config:ro                # تعديل المجموعات بدون إعادة بناء الصورة
