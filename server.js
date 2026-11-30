@@ -347,7 +347,7 @@ const server = http.createServer(async (req, res) => {
   if (!full.startsWith(path.join(ROOT, 'public')) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
     res.writeHead(404); res.end('Not found'); return;
   }
-  res.writeHead(200, { 'Content-Type': MIME[path.extname(full)] || 'application/octet-stream', ...(full.endsWith('.html') ? { 'Cache-Control': 'no-store' } : {}) });
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(full)] || 'application/octet-stream', ...(/\.(html|js)$/.test(full) ? { 'Cache-Control': 'no-cache' } : {}) });
   fs.createReadStream(full).pipe(res);
 });
 

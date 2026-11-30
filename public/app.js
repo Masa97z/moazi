@@ -64,6 +64,7 @@ async function renderNav(active) {
       </nav>
       <div class="flex items-center gap-1.5 shrink-0">
         <button id="refreshBtn" class="inline-flex items-center gap-1 text-sm px-3 py-1.5 rounded-lg border border-gold-400 text-gold-700 hover:bg-gold-50" aria-label="تحديث">🔄 <span class="hidden sm:inline">تحديث</span></button>
+        <button id="logoutTop" class="inline-flex items-center gap-1 text-sm px-2.5 py-1.5 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50" aria-label="تسجيل الخروج" title="تسجيل الخروج">🚪 <span class="hidden sm:inline">خروج</span></button>
         <div class="relative">
           <button id="userBtn" class="inline-flex items-center gap-1 text-sm px-2.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50" aria-label="الحساب">👤 <span class="hidden lg:inline max-w-[110px] truncate">${esc(ME.username)}</span></button>
           <div id="userMenu" class="hidden absolute left-0 mt-1 w-48 bg-white border border-slate-200 rounded-xl shadow-lg py-1 text-sm z-50">
@@ -86,7 +87,9 @@ async function renderNav(active) {
   const menu = document.getElementById('userMenu');
   document.getElementById('userBtn').onclick = (e) => { e.stopPropagation(); menu.classList.toggle('hidden'); };
   document.addEventListener('click', () => menu.classList.add('hidden'));
-  document.getElementById('logoutBtn').onclick = async () => { await send('./api/auth/logout', 'POST').catch(() => {}); location.href = './login'; };
+  const logout = async () => { await send('./api/auth/logout', 'POST').catch(() => {}); location.href = './login'; };
+  document.getElementById('logoutBtn').onclick = logout;
+  document.getElementById('logoutTop').onclick = logout;
   document.getElementById('pwBtn').onclick = () => openPasswordModal(false);
   if (ME.must_change) openPasswordModal(true);
   pollStatus();
