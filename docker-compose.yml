@@ -11,3 +11,17 @@ services:
     volumes:
       - ./data:/app/data                       # قاعدة البيانات SQLite تبقى بعد إعادة التشغيل
       - ./config:/app/config:ro                # تعديل المجموعات بدون إعادة بناء الصورة
+
+  # خدمة السحب المجانية (بطيئة): تيك توك عبر yt-dlp وانستغرام عبر instaloader، تكتب في نفس قاعدة البيانات
+  scraper:
+    build: ./scraper
+    container_name: alfadi-scraper
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - SCRAPER_DB=/data/monitor.db
+      - SCRAPER_SESSION_DIR=/data/ig-session
+    volumes:
+      - ./data:/data
+    depends_on:
+      - alfadi

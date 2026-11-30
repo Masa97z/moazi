@@ -27,6 +27,7 @@
 </main>
 <script>
 renderNav('./accounts');
+const SOURCE_NAMES = { 'youtube-api': 'YouTube API', 'meta-graph': 'Meta Graph', apify: 'Apify', scraper: 'السحب المجاني (yt-dlp / instaloader)', 'telegram-web': 'تيليجرام (صفحة عامة)' };
 const PERM_HELP = {
   pages_show_list: 'عرض الصفحات التي تديرها',
   pages_read_engagement: 'قراءة منشورات وتفاعل الصفحات',
@@ -83,6 +84,8 @@ async function load() {
           <span class="text-xs text-slate-500">${esc(a.group_name)}</span>
         </div>
         <div class="text-xs text-slate-600 mt-0.5">${fmt(a.followers)} متابع · ${fmt(a.stored_posts)} منشور محفوظ${a.last_success_at ? ' · آخر جلب ناجح ' + timeAgo(a.last_success_at) : a.source ? '' : ' · لم يُجلب بعد'}</div>
+        ${a.source ? `<div class="text-[11px] text-slate-500 mt-0.5">المصدر: ${esc(SOURCE_NAMES[a.source.split(':')[0]] || a.source)}</div>` : ''}
+        ${a.scraper_at ? `<div class="text-[11px] mt-0.5 ${a.scraper_error ? 'text-amber-700' : 'text-brand-700'}">🕷️ السحب المجاني: ${a.scraper_error ? esc(a.scraper_error) : 'نجح'} · ${timeAgo(a.scraper_at)}</div>` : ''}
         ${a.note ? `<div class="text-xs text-amber-700 mt-1">ℹ️ ${esc(a.note)}</div>` : ''}
         ${a.last_error ? `<div class="text-xs text-rose-600 mt-1">⚠️ ${esc(a.last_error)}</div>
           <details class="text-[11px] text-slate-400 mt-0.5"><summary class="cursor-pointer select-none">التفاصيل التقنية</summary><div class="break-all mt-1" dir="ltr">${esc(a.last_error_detail || '')}</div></details>` : ''}

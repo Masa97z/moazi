@@ -30,6 +30,11 @@ async function fetchAccount(acc, { force = false } = {}) {
   if (primary) {
     try { return await primary(acc); } catch (e) { errors.push(e.message); }
   }
+  // إذا جلبت خدمة السحب المجانية (scraper) هذا الحساب مؤخراً فلا داعي لاستهلاك Apify
+  const fresh = +(process.env.SCRAPER_FRESH_HOURS ?? 24);
+  if (!force && acc.source?.startsWith('scraper:') && acc.last_success_at && (Date.now() - new Date(acc.last_success_at)) / 36e5 < fresh) {
+    throw new Skip('scraper');
+  }
   if (!apifyAvailable(acc.platform)) {
     errors.push('APIFY_TOKEN غير مضاف في ملف .env');
     throw new Error(errors.join(' | '));

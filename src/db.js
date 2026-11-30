@@ -9,6 +9,7 @@ export const db = new DatabaseSync(path.join(ROOT, 'data', 'monitor.db'));
 
 db.exec(`
 PRAGMA journal_mode = WAL;
+PRAGMA busy_timeout = 30000;
 PRAGMA foreign_keys = ON;
 CREATE TABLE IF NOT EXISTS groups (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -69,7 +70,7 @@ CREATE TABLE IF NOT EXISTS fetch_runs (
 `);
 
 // أعمدة أضيفت لاحقاً (ترقية قواعد البيانات القديمة)
-for (const [col, type] of [['last_error_detail', 'TEXT'], ['last_success_at', 'TEXT'], ['last_apify_at', 'TEXT']]) {
+for (const [col, type] of [['last_error_detail', 'TEXT'], ['last_success_at', 'TEXT'], ['last_apify_at', 'TEXT'], ['scraper_error', 'TEXT'], ['scraper_at', 'TEXT']]) {
   const cols = db.prepare('PRAGMA table_info(accounts)').all().map((c) => c.name);
   if (!cols.includes(col)) db.exec(`ALTER TABLE accounts ADD COLUMN ${col} ${type}`);
 }
