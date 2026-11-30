@@ -5,9 +5,10 @@ import path from 'node:path';
 const ROOT = import.meta.dirname;
 try { process.loadEnvFile(path.join(ROOT, '.env')); } catch { console.warn('⚠️  لم يتم العثور على ملف .env (انسخ .env.example إلى .env)'); }
 
-const { db, seed } = await import('./src/db.js');
-const { syncAll, state } = await import('./src/sync.js');
+const { db, seed, kv } = await import('./src/db.js');
+const { syncAll, state, apifyBlockedUntil } = await import('./src/sync.js');
 const { metaStatus } = await import('./src/fetchers/meta.js');
+const { friendly } = await import('./src/errors.js');
 
 seed();
 
@@ -130,15 +131,20 @@ const api = {
   },
 
   'GET /api/accounts': () => db.prepare(`SELECT a.*, g.name group_name, (SELECT COUNT(*) FROM posts WHERE account_id=a.id) stored_posts
-    FROM accounts a JOIN groups g ON g.id=a.group_id WHERE a.active=1 ORDER BY g.sort, a.platform`).all(),
+    FROM accounts a JOIN groups g ON g.id=a.group_id WHERE a.active=1 ORDER BY g.sort, a.platform`).all()
+    .map((a) => (a.last_error && !a.last_error_detail ? { ...a, last_error_detail: a.last_error, last_error: [...new Set(a.last_error.split(' | ').map(friendly))].join(' · ') } : a)),
 
   'GET /api/status': () => ({
     ...state,
     keys: { meta: !!process.env.META_ACCESS_TOKEN, youtube: !!process.env.YOUTUBE_API_KEY, apify: !!process.env.APIFY_TOKEN },
+    apifyBlockedUntil: apifyBlockedUntil(),
+    apifyMinHours: +(process.env.APIFY_MIN_HOURS ?? 12),
     lastRuns: db.prepare('SELECT * FROM fetch_runs ORDER BY id DESC LIMIT 5').all(),
   }),
 
-  'GET /api/meta-check': async () => { try { return { ok: true, ...(await metaStatus()) }; } catch (e) { return { ok: false, error: e.message }; } },
+  'GET /api/meta-check': async () => { try { return await metaStatus(); } catch (e) { return { ok: false, error: e.message }; } },
+
+  'POST /api/apify-unblock': () => { kv.set('apify_blocked_until', null); return { ok: true }; },
 
   'POST /api/refresh': (q) => {
     if (state.running) return { started: false, message: 'التحديث يعمل حالياً' };

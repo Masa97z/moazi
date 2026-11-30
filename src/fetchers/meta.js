@@ -15,7 +15,7 @@ async function loadMeta() {
     while (url) {
       const r = await getJSON(url);
       for (const p of r.data || []) {
-        const entry = { id: p.id, token: p.access_token };
+        const entry = { id: p.id, name: p.name, token: p.access_token };
         pages.set(p.id, entry);
         if (p.username) pages.set(p.username.toLowerCase(), entry);
         if (p.instagram_business_account) igIds.push({ ...p.instagram_business_account, token: p.access_token });
@@ -39,10 +39,30 @@ async function loadMeta() {
   return cache;
 }
 
+// تشخيص توكن Meta: من صاحبه، ما الصلاحيات الممنوحة، ما الصفحات وحسابات انستغرام المربوطة
 export async function metaStatus() {
+  const token = process.env.META_ACCESS_TOKEN;
+  if (!token) return { ok: false, error: 'توكن Meta غير مضاف' };
+  const out = { ok: true };
+  try {
+    const me = await getJSON(`${base()}/me?fields=id,name&access_token=${token}`);
+    out.owner = me.name; out.ownerId = me.id;
+  } catch (e) { return { ok: false, error: e.message }; }
+  try {
+    const p = await getJSON(`${base()}/me/permissions?access_token=${token}`);
+    out.granted = (p.data || []).filter((x) => x.status === 'granted').map((x) => x.permission);
+    out.declined = (p.data || []).filter((x) => x.status !== 'granted').map((x) => x.permission);
+    out.tokenType = 'user';
+  } catch { out.tokenType = 'page'; }
   cache = null;
-  const m = await loadMeta();
-  return { pages: [...new Set([...m.pages.values()].map((p) => p.id))].length, instagram: m.igIds.map((i) => i.username) };
+  try {
+    const m = await loadMeta();
+    out.pages = [...new Map([...m.pages.values()].map((p) => [p.id, p])).values()].map((p) => p.name || p.id);
+    out.instagram = m.igIds.map((i) => i.username);
+  } catch (e) { out.pages = []; out.instagram = []; out.loadError = e.message; }
+  const need = ['pages_show_list', 'pages_read_engagement', 'instagram_basic'];
+  out.missing = out.granted ? need.filter((n) => !out.granted.includes(n)) : [];
+  return out;
 }
 
 export async function fetchFacebook(account, { limit = 25 } = {}) {

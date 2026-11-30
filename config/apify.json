@@ -1,12 +1,12 @@
 {
-  "_comment": "إعدادات Apify الاحتياطية. {handle} و {url} تُستبدل تلقائياً. يمكنك تغيير الـ actor لأي منصة.",
+  "_comment": "إعدادات Apify الاحتياطية. عدد النتائج قليل (12) لتوفير الرصيد. {handle} و {url} تُستبدل تلقائياً. يمكنك تغيير الـ actor لأي منصة.",
   "tiktok": {
     "actor": "clockworks~tiktok-scraper",
     "input": {
       "profiles": [
         "{handle}"
       ],
-      "resultsPerPage": 30,
+      "resultsPerPage": 12,
       "shouldDownloadVideos": false,
       "shouldDownloadCovers": false,
       "shouldDownloadSubtitles": false
@@ -19,7 +19,7 @@
         "{url}"
       ],
       "resultsType": "posts",
-      "resultsLimit": 30,
+      "resultsLimit": 12,
       "addParentData": true
     }
   },
@@ -31,7 +31,7 @@
           "url": "{url}"
         }
       ],
-      "resultsLimit": 30
+      "resultsLimit": 12
     }
   },
   "youtube": {
@@ -42,7 +42,7 @@
           "url": "{url}/videos"
         }
       ],
-      "maxResults": 30
+      "maxResults": 12
     }
   }
 }

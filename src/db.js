@@ -61,11 +61,22 @@ CREATE TABLE IF NOT EXISTS follower_snapshots (
   followers INTEGER,
   PRIMARY KEY(account_id, day)
 );
+CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT);
 CREATE TABLE IF NOT EXISTS fetch_runs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   started_at TEXT, finished_at TEXT, ok INTEGER, failed INTEGER, new_posts INTEGER
 );
 `);
+
+// أعمدة أضيفت لاحقاً (ترقية قواعد البيانات القديمة)
+for (const [col, type] of [['last_error_detail', 'TEXT'], ['last_success_at', 'TEXT'], ['last_apify_at', 'TEXT']]) {
+  const cols = db.prepare('PRAGMA table_info(accounts)').all().map((c) => c.name);
+  if (!cols.includes(col)) db.exec(`ALTER TABLE accounts ADD COLUMN ${col} ${type}`);
+}
+export const kv = {
+  get: (k) => db.prepare('SELECT v FROM kv WHERE k=?').get(k)?.v ?? null,
+  set: (k, v) => db.prepare('INSERT OR REPLACE INTO kv(k,v) VALUES(?,?)').run(k, v == null ? null : String(v)),
+};
 
 // تحميل ملف المجموعات (seed) إلى قاعدة البيانات
 export function seed() {
