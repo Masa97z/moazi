@@ -20,60 +20,18 @@
     <button id="refreshAll" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm hover:bg-brand-700">🔄 تحديث كل الحسابات</button>
   </div>
   <section id="keys" class="flex flex-wrap gap-2 text-sm"></section>
-  <section id="apifyBox"></section>
-  <section id="diag" class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 text-sm"></section>
-  <section id="errSummary" class="flex flex-wrap gap-2 text-xs"></section>
   <section id="list" class="grid grid-cols-1 lg:grid-cols-2 gap-2"></section>
 </main>
 <script>
 renderNav('./accounts');
 const SOURCE_NAMES = { 'youtube-api': 'YouTube API', 'meta-graph': 'Meta Graph', apify: 'Apify', scraper: 'السحب المجاني (yt-dlp / instaloader)', 'telegram-web': 'تيليجرام (صفحة عامة)' };
-const PERM_HELP = {
-  pages_show_list: 'عرض الصفحات التي تديرها',
-  pages_read_engagement: 'قراءة منشورات وتفاعل الصفحات',
-  instagram_basic: 'قراءة حساب انستغرام',
-};
-
-async function loadDiag() {
-  diag.innerHTML = '<div class="text-slate-500">جارٍ فحص توكن Meta…</div>';
-  const m = await api('./api/meta-check').catch((e) => ({ ok: false, error: e.message }));
-  if (!m.ok) {
-    diag.innerHTML = `<div class="font-bold mb-1">🔑 فحص توكن Meta</div><div class="text-rose-600">✖ ${esc(m.error)}</div>
-      <div class="text-xs text-slate-500 mt-1">التوكن منتهي أو غير صالح. أنشئ توكناً جديداً من Graph API Explorer وضعه في ملف .env</div>`;
-    return;
-  }
-  const li = (ok, t) => `<li class="flex gap-2"><span>${ok ? '✅' : '❌'}</span><span>${t}</span></li>`;
-  diag.innerHTML = `
-    <div class="font-bold mb-2">🔑 فحص توكن Meta</div>
-    <ul class="space-y-1">
-      ${li(true, `التوكن صالح، صاحبه: <b>${esc(m.owner)}</b> (${m.tokenType === 'page' ? 'توكن صفحة' : 'توكن مستخدم'})`)}
-      ${m.granted ? li(!m.missing.length, m.missing.length ? `صلاحيات ناقصة: ${m.missing.map((p) => `<code class="bg-slate-100 px-1 rounded">${p}</code> (${PERM_HELP[p]})`).join('، ')}` : 'الصلاحيات الأساسية موجودة') : ''}
-      ${li(m.pages.length > 0, m.pages.length ? `صفحات فيسبوك التي يمكن قراءتها (${m.pages.length}): ${m.pages.map(esc).join('، ')}` : 'لا توجد أي صفحة فيسبوك مربوطة بهذا التوكن')}
-      ${li(m.instagram.length > 0, m.instagram.length ? `حسابات انستغرام بزنس مربوطة: ${m.instagram.map((u) => '@' + esc(u)).join('، ')}` : 'لا يوجد حساب انستغرام بزنس مربوط بالتوكن')}
-    </ul>
-    <div class="text-xs text-slate-500 mt-2 leading-6">
-      Meta تسمح بقراءة منشورات صفحة فيسبوك فقط إذا كان صاحب التوكن <b>مديراً للصفحة</b>، أو كان التطبيق حاصلاً على ميزة "Page Public Content Access" من Meta.
-      وانستغرام يحتاج حساب انستغرام بزنس مربوطاً بإحدى صفحاتك، وعندها يمكن قراءة أي حساب بزنس آخر. الحسابات التي لا يمكن قراءتها تُجلب عبر Apify.
-    </div>`;
-}
 
 async function load() {
   const [s, accs] = await Promise.all([api('./api/status'), api('./api/accounts')]);
   const k = (ok, n) => `<span class="px-3 py-1 rounded-full ${ok ? 'bg-brand-100 text-brand-800' : 'bg-amber-100 text-amber-800'}">${ok ? '✔' : '✖'} ${n}</span>`;
   keys.innerHTML = k(s.keys.youtube, 'YouTube API') + k(s.keys.meta, 'Meta Graph') + k(s.keys.apify && !s.apifyBlockedUntil, s.apifyBlockedUntil ? 'Apify (رصيد منتهٍ)' : 'Apify') +
     (s.lastRun ? `<span class="px-3 py-1 rounded-full bg-white border">آخر تحديث: ${timeAgo(s.lastRun.finished)} · ✔ ${s.lastRun.ok} · ✖ ${s.lastRun.failed}${s.lastRun.skipped ? ` · من الذاكرة ${s.lastRun.skipped}` : ''} · جديد ${s.lastRun.newPosts}</span>` : '');
-  apifyBox.innerHTML = s.apifyBlockedUntil ? `
-    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-sm flex flex-wrap gap-2 items-center">
-      <div class="flex-1 min-w-[200px]">⛔ <b>رصيد Apify المجاني لهذا الشهر انتهى</b>، لذلك أوقفت المنصة استخدامه حتى ${new Date(s.apifyBlockedUntil).toLocaleString('ar-IQ')} حتى لا تتكرر الأخطاء. البيانات المحفوظة سابقاً باقية.
-        <div class="text-xs text-slate-600 mt-1">للاستمرار الآن: رقّ الاشتراك في Apify أو ضع توكن حساب آخر في .env ثم اضغط "إعادة تفعيل".</div></div>
-      <button id="unblock" class="px-3 py-1.5 rounded-lg border border-amber-400 bg-white text-xs">إعادة تفعيل Apify</button>
-    </div>` : `<p class="text-xs text-slate-500">💡 لتوفير رصيد Apify: كل حساب يُجلب عبر Apify مرة كل ${s.apifyMinHours} ساعة كحد أقصى (زر "تحديث" بجانب الحساب يتجاوز ذلك).</p>`;
-  if (s.apifyBlockedUntil) unblock.onclick = async () => { await api('./api/apify-unblock', { method: 'POST' }); load(); };
 
-  const counts = {};
-  for (const a of accs) if (a.last_error) for (const e of a.last_error.split(' · ')) counts[e] = (counts[e] || 0) + 1;
-  errSummary.innerHTML = Object.entries(counts).sort((a, b) => b[1] - a[1])
-    .map(([e, n]) => `<span class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200">${esc(e)} (${n})</span>`).join('');
 
   list.innerHTML = accs.map((a) => `
     <div class="bg-white rounded-xl border ${a.last_error ? 'border-rose-200' : 'border-slate-200'} p-3 flex gap-3 items-start min-w-0">
@@ -95,7 +53,7 @@ async function load() {
 }
 refreshAll.onclick = () => startRefresh();
 window.onSyncDone = load;
-load(); loadDiag();
+load();
 </script>
 </body>
 </html>
