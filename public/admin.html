@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<title>الإدارة | الفادي</title>
+<meta charset="utf-8">
+<link rel="icon" href="./favicon.png">
+<meta name="theme-color" content="#0f6655">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>html,body{overflow-x:hidden;max-width:100%}body{font-family:'Tajawal',system-ui,sans-serif}select,input{max-width:100%;min-width:0}main>*{min-width:0}.line-clamp-3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}</style>
+<script src="./app.js"></script>
+</head>
+<body class="bg-[#f8f6f1] text-slate-800 min-h-screen">
+<div id="nav"></div>
+<main class="max-w-7xl mx-auto px-3 sm:px-4 py-4 space-y-4">
+  <h1 class="text-xl sm:text-2xl font-extrabold">⚙️ الإدارة</h1>
+  <div class="grid grid-cols-3 sm:inline-flex bg-white border border-slate-200 rounded-xl p-1 gap-1 text-sm">
+    <button data-tab="status" class="tab px-4 py-2 rounded-lg">الحالة والأخطاء</button>
+    <button data-tab="pages" class="tab px-4 py-2 rounded-lg">الصفحات</button>
+    <button data-tab="users" class="tab px-4 py-2 rounded-lg">المستخدمون</button>
+  </div>
+
+  <!-- ===== الحالة ===== -->
+  <section id="tab-status" class="space-y-4 hidden">
+    <div class="flex flex-wrap items-center gap-2 justify-between">
+      <div id="keys" class="flex flex-wrap gap-2 text-sm"></div>
+      <button id="refreshAll" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm hover:bg-brand-700">🔄 تحديث كل الحسابات</button>
+    </div>
+    <div id="apifyBox"></div>
+    <div id="diag" class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 text-sm"></div>
+    <div id="errSummary" class="flex flex-wrap gap-2 text-xs"></div>
+    <div class="flex items-center gap-2 text-sm">
+      <label class="flex items-center gap-1"><input type="checkbox" id="onlyErr"> عرض الحسابات التي فيها أخطاء فقط</label>
+    </div>
+    <div id="accList" class="grid grid-cols-1 lg:grid-cols-2 gap-2"></div>
+  </section>
+
+  <!-- ===== الصفحات ===== -->
+  <section id="tab-pages" class="space-y-4 hidden">
+    <div class="grid md:grid-cols-2 gap-3">
+      <form id="addAcc" class="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-brand-600 p-4 space-y-2 text-sm">
+        <h2 class="font-bold">➕ إضافة صفحة / حساب</h2>
+        <input name="url" required placeholder="رابط الصفحة، مثل https://www.instagram.com/name" dir="ltr" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+        <div class="grid grid-cols-2 gap-2">
+          <select name="group_id" required class="w-full border border-slate-300 rounded-lg px-2 py-2 bg-white"></select>
+          <select name="platform" class="w-full border border-slate-300 rounded-lg px-2 py-2 bg-white"><option value="">المنصة: تلقائي من الرابط</option></select>
+        </div>
+        <input name="note" placeholder="ملاحظة (اختياري)" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+        <button class="w-full bg-brand-600 hover:bg-brand-700 text-white rounded-lg py-2 font-bold">إضافة وجلب البيانات</button>
+      </form>
+      <form id="addGroup" class="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-gold-500 p-4 space-y-2 text-sm">
+        <h2 class="font-bold">🗂️ إضافة مجموعة جديدة</h2>
+        <input name="name" required placeholder="اسم المجموعة" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+        <input name="project" list="projectsList" placeholder="المشروع (اختياري)" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+        <datalist id="projectsList"></datalist>
+        <input name="logo_url" placeholder="رابط اللوكو (اختياري)" dir="ltr" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+        <button class="w-full bg-gold-500 hover:bg-gold-600 text-white rounded-lg py-2 font-bold">إضافة المجموعة</button>
+      </form>
+    </div>
+    <div id="groupsList" class="space-y-3"></div>
+  </section>
+
+  <!-- ===== المستخدمون ===== -->
+  <section id="tab-users" class="space-y-4 hidden">
+    <form id="addUser" class="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-brand-600 p-4 grid grid-cols-1 sm:grid-cols-4 gap-2 text-sm items-end">
+      <h2 class="font-bold sm:col-span-4">➕ إضافة مستخدم</h2>
+      <input name="username" required placeholder="اسم المستخدم" autocomplete="off" class="border border-slate-300 rounded-lg px-3 py-2">
+      <input name="password" required minlength="6" type="password" placeholder="كلمة المرور" autocomplete="new-password" class="border border-slate-300 rounded-lg px-3 py-2">
+      <select name="role" class="border border-slate-300 rounded-lg px-2 py-2 bg-white"><option value="user">مستخدم (عرض فقط)</option><option value="admin">أدمن</option></select>
+      <button class="bg-brand-600 hover:bg-brand-700 text-white rounded-lg py-2 font-bold">إضافة</button>
+      <p class="sm:col-span-4 text-xs text-slate-500">سيُطلب من المستخدم تغيير كلمة المرور عند أول دخول.</p>
+    </form>
+    <div id="usersList" class="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100"></div>
+  </section>
+</main>
+
+<script>
+renderNav('./admin');
+const SOURCE_NAMES = { 'youtube-api': 'YouTube API', 'meta-graph': 'Meta Graph', apify: 'Apify', scraper: 'السحب المجاني', 'telegram-web': 'تيليجرام (صفحة عامة)' };
+const PERM_HELP = { pages_show_list: 'عرض الصفحات التي تديرها', pages_read_engagement: 'قراءة منشورات وتفاعل الصفحات', instagram_basic: 'قراءة حساب انستغرام' };
+const ok = (fn) => async (...a) => { try { await fn(...a); } catch (e) { toast('⚠️ ' + e.message); } };
+
+// ---------- التبويبات
+const TABS = { status: loadStatus, pages: loadPages, users: loadUsers };
+function showTab(t) {
+  if (!TABS[t]) t = 'status';
+  document.querySelectorAll('.tab').forEach((b) => b.className = `tab px-4 py-2 rounded-lg ${b.dataset.tab === t ? 'bg-brand-600 text-white' : 'hover:bg-brand-50'}`);
+  Object.keys(TABS).forEach((k) => document.getElementById('tab-' + k).classList.toggle('hidden', k !== t));
+  history.replaceState(null, '', '#' + t);
+  TABS[t]();
+}
+document.querySelectorAll('.tab').forEach((b) => b.onclick = () => showTab(b.dataset.tab));
+
+// ---------- الحالة والأخطاء
+let diagLoaded = false;
+async function loadDiag() {
+  diag.innerHTML = '<div class="text-slate-500">جارٍ فحص توكن Meta…</div>';
+  const m = await api('./api/admin/meta-check').catch((e) => ({ ok: false, error: e.message }));
+  if (!m.ok) {
+    diag.innerHTML = `<div class="font-bold mb-1">🔑 فحص توكن Meta</div><div class="text-rose-600">✖ ${esc(m.error)}</div>
+      <div class="text-xs text-slate-500 mt-1">التوكن منتهي أو غير صالح. أنشئ توكناً جديداً من Graph API Explorer وضعه في ملف .env</div>`;
+    return;
+  }
+  const li = (good, t) => `<li class="flex gap-2"><span>${good ? '✅' : '❌'}</span><span>${t}</span></li>`;
+  diag.innerHTML = `
+    <div class="font-bold mb-2">🔑 فحص توكن Meta</div>
+    <ul class="space-y-1">
+      ${li(true, `التوكن صالح، صاحبه: <b>${esc(m.owner)}</b> (${m.tokenType === 'page' ? 'توكن صفحة' : 'توكن مستخدم'})`)}
+      ${m.granted ? li(!m.missing.length, m.missing.length ? `صلاحيات ناقصة: ${m.missing.map((p) => `<code class="bg-slate-100 px-1 rounded">${p}</code> (${PERM_HELP[p]})`).join('، ')}` : 'الصلاحيات الأساسية موجودة') : ''}
+      ${li(m.pages.length > 0, m.pages.length ? `صفحات فيسبوك التي يمكن قراءتها (${m.pages.length}): ${m.pages.map(esc).join('، ')}` : 'لا توجد أي صفحة فيسبوك مربوطة بهذا التوكن')}
+      ${li(m.instagram.length > 0, m.instagram.length ? `حسابات انستغرام بزنس مربوطة: ${m.instagram.map((u) => '@' + esc(u)).join('، ')}` : 'لا يوجد حساب انستغرام بزنس مربوط بالتوكن')}
+    </ul>
+    <div class="text-xs text-slate-500 mt-2 leading-6">
+      Meta تسمح بقراءة منشورات صفحة فيسبوك فقط إذا كان صاحب التوكن <b>مديراً للصفحة</b>، أو كان التطبيق حاصلاً على ميزة "Page Public Content Access".
+      وانستغرام يحتاج حساب انستغرام بزنس مربوطاً بإحدى صفحاتك، وعندها يمكن قراءة أي حساب بزنس آخر. الحسابات التي لا يمكن قراءتها تُجلب عبر Apify أو السحب المجاني.
+    </div>`;
+}
+
+let OVERVIEW;
+async function loadStatus() {
+  if (!diagLoaded) { diagLoaded = true; loadDiag(); }
+  OVERVIEW = await api('./api/admin/overview');
+  const s = OVERVIEW.status;
+  const k = (good, n) => `<span class="px-3 py-1 rounded-full ${good ? 'bg-brand-100 text-brand-800' : 'bg-amber-100 text-amber-800'}">${good ? '✔' : '✖'} ${n}</span>`;
+  keys.innerHTML = k(s.keys.youtube, 'YouTube API') + k(s.keys.meta, 'Meta Graph') + k(s.keys.apify && !s.apifyBlockedUntil, s.apifyBlockedUntil ? 'Apify (رصيد منتهٍ)' : 'Apify') +
+    (s.lastRun ? `<span class="px-3 py-1 rounded-full bg-white border">آخر تحديث: ${timeAgo(s.lastRun.finished)} · ✔ ${s.lastRun.ok} · ✖ ${s.lastRun.failed}${s.lastRun.skipped ? ` · من الذاكرة ${s.lastRun.skipped}` : ''} · جديد ${s.lastRun.newPosts}</span>` : '');
+  apifyBox.innerHTML = s.apifyBlockedUntil ? `
+    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-sm flex flex-wrap gap-2 items-center">
+      <div class="flex-1 min-w-[200px]">⛔ <b>رصيد Apify المجاني لهذا الشهر انتهى</b>، لذلك أوقفت المنصة استخدامه حتى ${new Date(s.apifyBlockedUntil).toLocaleString('ar-IQ')}. البيانات المحفوظة سابقاً باقية.
+        <div class="text-xs text-slate-600 mt-1">للاستمرار الآن: رقّ الاشتراك في Apify أو ضع توكن حساب آخر في .env ثم اضغط "إعادة تفعيل".</div></div>
+      <button id="unblock" class="px-3 py-1.5 rounded-lg border border-amber-400 bg-white text-xs">إعادة تفعيل Apify</button>
+    </div>` : `<p class="text-xs text-slate-500">💡 لتوفير رصيد Apify: كل حساب يُجلب عبر Apify مرة كل ${s.apifyMinHours} ساعة كحد أقصى (زر "تحديث" بجانب الحساب يتجاوز ذلك).</p>`;
+  if (s.apifyBlockedUntil) unblock.onclick = ok(async () => { await send('./api/admin/apify-unblock', 'POST'); loadStatus(); });
+
+  const active = OVERVIEW.accounts.filter((a) => a.active);
+  const counts = {};
+  for (const a of active) if (a.last_error) for (const e of a.last_error.split(' · ')) counts[e] = (counts[e] || 0) + 1;
+  errSummary.innerHTML = Object.entries(counts).sort((a, b) => b[1] - a[1])
+    .map(([e, n]) => `<span class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200">${esc(e)} (${n})</span>`).join('');
+  renderAccList();
+}
+function renderAccList() {
+  const rows = OVERVIEW.accounts.filter((a) => a.active && (!onlyErr.checked || a.last_error));
+  accList.innerHTML = rows.map((a) => `
+    <div class="bg-white rounded-xl border ${a.last_error ? 'border-rose-200' : 'border-slate-200'} p-3 flex gap-3 items-start min-w-0">
+      ${badge(a.platform, 'w-8 h-8 text-xs')}
+      <div class="min-w-0 flex-1 text-sm">
+        <div class="flex flex-wrap gap-x-2 items-baseline">
+          <a href="${esc(a.url)}" target="_blank" rel="noopener" class="font-bold hover:text-brand-700" dir="ltr">@${esc(a.handle || '?')}</a>
+          <span class="text-xs text-slate-500">${esc(a.group_name)}</span>
+        </div>
+        <div class="text-xs text-slate-600 mt-0.5">${fmt(a.followers)} متابع · ${fmt(a.stored_posts)} منشور محفوظ${a.last_success_at ? ' · آخر جلب ناجح ' + timeAgo(a.last_success_at) : ' · لم يُجلب بنجاح بعد'}</div>
+        ${a.source ? `<div class="text-[11px] text-slate-500 mt-0.5">المصدر: ${esc(SOURCE_NAMES[a.source.split(':')[0]] || a.source)}</div>` : ''}
+        ${a.scraper_at ? `<div class="text-[11px] mt-0.5 ${a.scraper_error ? 'text-amber-700' : 'text-brand-700'}">🕷️ السحب المجاني: ${a.scraper_error ? esc(a.scraper_error) : 'نجح'} · ${timeAgo(a.scraper_at)}</div>` : ''}
+        ${a.note ? `<div class="text-xs text-amber-700 mt-1">ℹ️ ${esc(a.note)}</div>` : ''}
+        ${a.last_error ? `<div class="text-xs text-rose-600 mt-1">⚠️ ${esc(a.last_error)}</div>
+          <details class="text-[11px] text-slate-400 mt-0.5"><summary class="cursor-pointer select-none">التفاصيل التقنية</summary><div class="break-all mt-1" dir="ltr">${esc(a.last_error_detail || '')}</div></details>` : ''}
+      </div>
+      <button onclick="startRefresh('?account=${a.id}')" class="text-xs px-2 py-1 rounded-lg border border-slate-300 hover:bg-slate-50 shrink-0">تحديث</button>
+    </div>`).join('') || '<p class="text-slate-500 text-sm">لا توجد حسابات</p>';
+}
+onlyErr.onchange = renderAccList;
+refreshAll.onclick = () => startRefresh();
+
+// ---------- الصفحات والمجموعات
+let GROUPS = [];
+addAcc.platform.innerHTML += Object.entries(PLATFORMS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
+async function loadPages() {
+  GROUPS = await api('./api/admin/groups');
+  const sel = addAcc.group_id.value;
+  addAcc.group_id.innerHTML = '<option value="">اختر المجموعة</option>' + GROUPS.map((g) => `<option value="${g.id}">${esc(g.name)}</option>`).join('');
+  addAcc.group_id.value = sel;
+  projectsList.innerHTML = [...new Set(GROUPS.map((g) => g.project).filter(Boolean))].map((p) => `<option value="${esc(p)}">`).join('');
+  groupsList.innerHTML = GROUPS.map((g) => `
+    <details class="bg-white rounded-2xl border border-slate-200 group" ${g.accounts.length < 1 ? 'open' : ''}>
+      <summary class="flex items-center gap-2 p-3 cursor-pointer select-none">
+        <span class="font-bold flex-1 min-w-0 truncate">${esc(g.name)}</span>
+        <span class="hidden sm:inline text-xs text-gold-700 truncate max-w-[220px]">${esc(g.project || '')}</span>
+        <span class="flex gap-0.5">${[...new Set(g.accounts.filter((a) => a.active).map((a) => a.platform))].map((p) => badge(p, 'w-5 h-5 text-[9px]')).join('')}</span>
+        <span class="text-xs text-slate-500">${g.accounts.length} حساب</span>
+      </summary>
+      <div class="border-t border-slate-100 p-3 space-y-2 text-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+          <input data-g="${g.id}" data-f="name" value="${esc(g.name)}" class="gf border border-slate-300 rounded-lg px-2 py-1.5" placeholder="الاسم">
+          <input data-g="${g.id}" data-f="project" value="${esc(g.project || '')}" list="projectsList" class="gf border border-slate-300 rounded-lg px-2 py-1.5" placeholder="المشروع">
+          <input data-g="${g.id}" data-f="logo_url" value="${esc(g.logo_url || '')}" dir="ltr" class="gf border border-slate-300 rounded-lg px-2 py-1.5" placeholder="رابط اللوكو">
+          <div class="flex gap-2">
+            <button onclick="saveGroup(${g.id})" class="flex-1 px-3 py-1.5 rounded-lg bg-brand-600 text-white">حفظ</button>
+            <button onclick="delGroup(${g.id})" class="px-3 py-1.5 rounded-lg border border-rose-300 text-rose-700">حذف</button>
+          </div>
+        </div>
+        <ul class="divide-y divide-slate-100">
+          ${g.accounts.map((a) => `
+            <li class="flex items-center gap-2 py-2 ${a.active ? '' : 'opacity-50'}">
+              ${badge(a.platform)}
+              <a href="${esc(a.url)}" target="_blank" rel="noopener" dir="ltr" class="flex-1 min-w-0 truncate hover:text-brand-700" style="text-align:right">@${esc(a.handle || a.url)}</a>
+              ${a.last_error ? '<span title="' + esc(a.last_error) + '">⚠️</span>' : ''}
+              <button onclick="toggleAcc(${a.id}, ${a.active ? 0 : 1})" class="text-xs px-2 py-1 rounded-lg border border-slate-300">${a.active ? 'إيقاف' : 'تفعيل'}</button>
+              <button onclick="delAcc(${a.id})" class="text-xs px-2 py-1 rounded-lg border border-rose-300 text-rose-700">حذف</button>
+            </li>`).join('') || '<li class="py-2 text-slate-500">لا توجد حسابات، أضف من النموذج في الأعلى.</li>'}
+        </ul>
+      </div>
+    </details>`).join('');
+}
+addAcc.onsubmit = ok(async (e) => {
+  e.preventDefault();
+  const d = Object.fromEntries(new FormData(addAcc));
+  d.group_id = +d.group_id;
+  const r = await send('./api/admin/accounts', 'POST', d);
+  toast(r.existed ? 'الحساب موجود مسبقاً وتم تفعيله' : 'تمت الإضافة، جارٍ جلب البيانات…');
+  addAcc.url.value = ''; addAcc.note.value = '';
+  loadPages(); pollStatus(true);
+});
+addGroup.onsubmit = ok(async (e) => {
+  e.preventDefault();
+  const r = await send('./api/admin/groups', 'POST', Object.fromEntries(new FormData(addGroup)));
+  addGroup.reset(); toast('تمت إضافة المجموعة');
+  await loadPages(); addAcc.group_id.value = r.id;
+});
+const saveGroup = ok(async (id) => {
+  const body = {};
+  document.querySelectorAll(`.gf[data-g="${id}"]`).forEach((i) => body[i.dataset.f] = i.value);
+  await send(`./api/admin/groups/${id}`, 'PUT', body); toast('تم الحفظ'); loadPages();
+});
+const delGroup = ok(async (id) => {
+  const g = GROUPS.find((x) => x.id === id);
+  if (!confirm(`حذف مجموعة "${g.name}" وكل حساباتها (${g.accounts.length}) ومنشوراتها المحفوظة؟ لا يمكن التراجع.`)) return;
+  await send(`./api/admin/groups/${id}`, 'DELETE'); toast('تم الحذف'); loadPages();
+});
+const toggleAcc = ok(async (id, active) => { await send(`./api/admin/accounts/${id}`, 'PUT', { active }); loadPages(); });
+const delAcc = ok(async (id) => {
+  if (!confirm('حذف هذا الحساب وكل منشوراته المحفوظة؟ لإيقافه مؤقتاً استخدم "إيقاف" بدلاً من ذلك.')) return;
+  await send(`./api/admin/accounts/${id}`, 'DELETE'); toast('تم الحذف'); loadPages();
+});
+
+// ---------- المستخدمون
+async function loadUsers() {
+  const users = await api('./api/admin/users');
+  usersList.innerHTML = users.map((u) => `
+    <div class="flex flex-wrap items-center gap-2 p-3 text-sm">
+      <span class="w-9 h-9 rounded-full ${u.role === 'admin' ? 'bg-brand-600' : 'bg-gold-500'} text-white flex items-center justify-center font-bold">${esc(u.username[0].toUpperCase())}</span>
+      <div class="flex-1 min-w-[140px]">
+        <div class="font-bold">${esc(u.username)} ${u.username === ME?.username ? '<span class="text-xs text-slate-500">(أنت)</span>' : ''}</div>
+        <div class="text-xs text-slate-500">${u.last_login_at ? 'آخر دخول ' + timeAgo(u.last_login_at) : 'لم يدخل بعد'}${u.must_change ? ' · يجب تغيير كلمة المرور' : ''}</div>
+      </div>
+      <select onchange="setRole(${u.id}, this.value)" ${u.username === ME?.username ? 'disabled' : ''} class="border border-slate-300 rounded-lg px-2 py-1.5 bg-white text-xs">
+        <option value="user" ${u.role === 'user' ? 'selected' : ''}>مستخدم</option><option value="admin" ${u.role === 'admin' ? 'selected' : ''}>أدمن</option>
+      </select>
+      <button onclick="resetPw(${u.id}, '${esc(u.username)}')" class="text-xs px-2 py-1.5 rounded-lg border border-slate-300">تعيين كلمة مرور</button>
+      ${u.username === ME?.username ? '' : `<button onclick="delUser(${u.id}, '${esc(u.username)}')" class="text-xs px-2 py-1.5 rounded-lg border border-rose-300 text-rose-700">حذف</button>`}
+    </div>`).join('');
+}
+addUser.onsubmit = ok(async (e) => {
+  e.preventDefault();
+  await send('./api/admin/users', 'POST', Object.fromEntries(new FormData(addUser)));
+  addUser.reset(); toast('تمت إضافة المستخدم'); loadUsers();
+});
+const setRole = ok(async (id, role) => { await send(`./api/admin/users/${id}`, 'PUT', { role }); toast('تم تغيير الصلاحية'); loadUsers(); });
+const resetPw = ok(async (id, name) => {
+  const pw = prompt(`كلمة مرور جديدة للمستخدم ${name} (6 أحرف على الأقل):`);
+  if (!pw) return;
+  await send(`./api/admin/users/${id}`, 'PUT', { password: pw }); toast('تم تعيين كلمة المرور، سيُطلب منه تغييرها عند الدخول'); loadUsers();
+});
+const delUser = ok(async (id, name) => {
+  if (!confirm(`حذف المستخدم ${name}؟`)) return;
+  await send(`./api/admin/users/${id}`, 'DELETE'); toast('تم الحذف'); loadUsers();
+});
+
+window.onSyncDone = () => { if (!document.getElementById('tab-status').classList.contains('hidden')) loadStatus(); };
+window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
+showTab(location.hash.slice(1) || 'status');
+</script>
+</body>
+</html>

@@ -81,6 +81,8 @@ export const kv = {
 
 // تحميل ملف المجموعات (seed) إلى قاعدة البيانات
 export function seed() {
+  // ملف groups.json يُستخدم فقط عند أول تشغيل، بعدها تتم إدارة الصفحات من صفحة الإدارة
+  if (kv.get('seeded') === '1' && process.env.RESEED_FROM_CONFIG !== '1') return 0;
   const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'groups.json'), 'utf8'));
   const upG = db.prepare(`INSERT INTO groups(slug,name,project,logo_url,sort) VALUES(?,?,?,?,?)
     ON CONFLICT(slug) DO UPDATE SET name=excluded.name, project=excluded.project,
@@ -88,18 +90,13 @@ export function seed() {
   const getG = db.prepare('SELECT id FROM groups WHERE slug=?');
   const upA = db.prepare(`INSERT INTO accounts(group_id,platform,handle,url,note) VALUES(?,?,?,?,?)
     ON CONFLICT(platform,url) DO UPDATE SET group_id=excluded.group_id, handle=excluded.handle, note=excluded.note, active=1`);
-  const seen = new Set();
   cfg.groups.forEach((g, i) => {
     upG.run(g.slug, g.name, cfg.projects?.[g.project] || g.project || '', g.logo_url || '', i);
     const gid = getG.get(g.slug).id;
     for (const a of g.accounts) {
       upA.run(gid, a.platform, parseHandle(a.platform, a.url), a.url, a.note || null);
-      seen.add(`${a.platform}|${a.url}`);
     }
   });
-  // تعطيل الحسابات المحذوفة من الملف
-  for (const a of db.prepare('SELECT id, platform, url FROM accounts').all()) {
-    if (!seen.has(`${a.platform}|${a.url}`)) db.prepare('UPDATE accounts SET active=0 WHERE id=?').run(a.id);
-  }
+  kv.set('seeded', '1');
   return cfg.groups.length;
 }

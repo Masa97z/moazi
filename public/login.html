@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<title>تسجيل الدخول | الفادي</title>
+<meta charset="utf-8">
+<link rel="icon" href="./favicon.png">
+<meta name="theme-color" content="#0f6655">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>html,body{overflow-x:hidden;max-width:100%}body{font-family:'Tajawal',system-ui,sans-serif}select,input{max-width:100%;min-width:0}main>*{min-width:0}.line-clamp-3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}</style>
+<script src="./app.js"></script>
+</head>
+<body class="bg-[#f8f6f1] text-slate-800 min-h-screen flex items-center justify-center p-4">
+<main class="w-full max-w-sm">
+  <div class="text-center mb-6">
+    <img src="./logo.png" alt="الفادي" class="w-24 h-24 mx-auto">
+    <h1 class="text-2xl font-extrabold text-brand-700 mt-3">الفادي</h1>
+    <p class="text-gold-600 font-medium">الإعلام الموازي</p>
+  </div>
+  <form id="f" class="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-brand-600 shadow-sm p-5 space-y-3">
+    <h2 class="font-bold text-lg">تسجيل الدخول</h2>
+    <label class="block text-sm">اسم المستخدم
+      <input name="username" required autocomplete="username" autofocus class="mt-1 w-full border border-slate-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-500">
+    </label>
+    <label class="block text-sm">كلمة المرور
+      <input name="password" type="password" required autocomplete="current-password" class="mt-1 w-full border border-slate-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-500">
+    </label>
+    <p id="msg" class="hidden text-sm text-rose-600 bg-rose-50 rounded-lg p-2"></p>
+    <button id="btn" class="w-full bg-brand-600 hover:bg-brand-700 text-white rounded-lg py-2.5 font-bold">دخول</button>
+  </form>
+</main>
+<script>
+api('./api/auth/me').then((me) => { if (me) location.href = './'; }).catch(() => {});
+f.onsubmit = async (e) => {
+  e.preventDefault();
+  btn.disabled = true; msg.classList.add('hidden');
+  try {
+    await send('./api/auth/login', 'POST', Object.fromEntries(new FormData(f)));
+    location.href = './';
+  } catch (err) {
+    msg.textContent = err.message; msg.classList.remove('hidden');
+  } finally { btn.disabled = false; }
+};
+</script>
+</body>
+</html>

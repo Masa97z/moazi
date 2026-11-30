@@ -40,14 +40,21 @@ const badge = (p, size = 'w-6 h-6 text-[10px]') => {
 
 const api = async (path, opts) => {
   const r = await fetch(path, opts);
+  if (r.status === 401 && !location.pathname.endsWith('/login')) { location.href = './login'; throw new Error('يجب تسجيل الدخول'); }
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
   return r.json();
 };
+const send = (path, method, body) => api(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+let ME = null;
 
 const monthName = (m) => new Date(m + '-01T00:00:00Z').toLocaleDateString('ar-IQ', { year: 'numeric', month: 'long', timeZone: 'UTC' });
 
-function renderNav(active) {
-  const links = [['./', 'المنشورات', '📰'], ['./stats', 'الإحصائيات', '📊'], ['./groups', 'المجموعات', '🗂️'], ['./accounts', 'الحسابات', '⚙️']];
+async function renderNav(active) {
+  ME = await api('./api/auth/me').catch(() => null);
+  if (!ME) { location.href = './login'; return; }
+  const isAdmin = ME.role === 'admin';
+  const links = [['./', 'المنشورات', '📰'], ['./stats', 'الإحصائيات', '📊'], ['./groups', 'المجموعات', '🗂️'], ['./accounts', 'الحسابات', '📋'],
+    ...(isAdmin ? [['./admin', 'الإدارة', '⚙️']] : [])];
   document.getElementById('nav').innerHTML = `
   <header class="bg-white/95 backdrop-blur border-b-2 border-gold-400 sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
@@ -55,17 +62,75 @@ function renderNav(active) {
       <nav class="hidden md:flex gap-1 text-sm">
         ${links.map(([h, t]) => `<a href="${h}" class="px-3 py-1.5 rounded-lg whitespace-nowrap ${active === h ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-brand-50 hover:text-brand-700'}">${t}</a>`).join('')}
       </nav>
-      <button id="refreshBtn" class="shrink-0 inline-flex items-center gap-1 text-sm px-3 py-1.5 rounded-lg border border-gold-400 text-gold-700 hover:bg-gold-50" aria-label="تحديث">🔄 <span class="hidden sm:inline">تحديث</span></button>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="refreshBtn" class="inline-flex items-center gap-1 text-sm px-3 py-1.5 rounded-lg border border-gold-400 text-gold-700 hover:bg-gold-50" aria-label="تحديث">🔄 <span class="hidden sm:inline">تحديث</span></button>
+        <div class="relative">
+          <button id="userBtn" class="inline-flex items-center gap-1 text-sm px-2.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50" aria-label="الحساب">👤 <span class="hidden lg:inline max-w-[110px] truncate">${esc(ME.username)}</span></button>
+          <div id="userMenu" class="hidden absolute left-0 mt-1 w-48 bg-white border border-slate-200 rounded-xl shadow-lg py-1 text-sm z-50">
+            <div class="px-3 py-2 text-xs text-slate-500 border-b">${esc(ME.username)} · ${isAdmin ? 'أدمن' : 'مستخدم'}</div>
+            ${isAdmin ? '<a href="./admin" class="block px-3 py-2 hover:bg-brand-50">⚙️ الإدارة</a>' : ''}
+            <button id="pwBtn" class="block w-full text-start px-3 py-2 hover:bg-brand-50">🔑 تغيير كلمة المرور</button>
+            <button id="logoutBtn" class="block w-full text-start px-3 py-2 hover:bg-rose-50 text-rose-700">🚪 تسجيل الخروج</button>
+          </div>
+        </div>
+      </div>
     </div>
     <div id="syncBar" class="hidden h-1 bg-gold-100"><div class="h-1 bg-gold-500 transition-all" style="width:0"></div></div>
   </header>
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t-2 border-gold-400 grid grid-cols-4" style="padding-bottom:env(safe-area-inset-bottom)">
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t-2 border-gold-400 grid ${isAdmin ? 'grid-cols-5' : 'grid-cols-4'}" style="padding-bottom:env(safe-area-inset-bottom)">
     ${links.map(([h, t, i]) => `<a href="${h}" class="flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] ${active === h ? 'text-brand-700 font-bold' : 'text-slate-500'}">
       <span class="text-lg leading-none ${active === h ? '' : 'grayscale opacity-70'}">${i}</span>${t}</a>`).join('')}
   </nav>`;
   document.body.classList.add('pb-20', 'md:pb-0');
   document.getElementById('refreshBtn').onclick = () => startRefresh();
+  const menu = document.getElementById('userMenu');
+  document.getElementById('userBtn').onclick = (e) => { e.stopPropagation(); menu.classList.toggle('hidden'); };
+  document.addEventListener('click', () => menu.classList.add('hidden'));
+  document.getElementById('logoutBtn').onclick = async () => { await send('./api/auth/logout', 'POST').catch(() => {}); location.href = './login'; };
+  document.getElementById('pwBtn').onclick = () => openPasswordModal(false);
+  if (ME.must_change) openPasswordModal(true);
   pollStatus();
+}
+
+// نافذة تغيير كلمة المرور (إجبارية عند أول دخول)
+function openPasswordModal(forced) {
+  document.getElementById('pwModal')?.remove();
+  document.body.insertAdjacentHTML('beforeend', `
+  <div id="pwModal" class="fixed inset-0 z-[60] bg-black/60 flex items-center justify-center p-3">
+    <form id="pwForm" class="bg-white rounded-2xl w-full max-w-sm p-5 space-y-3 shadow-2xl border-t-4 border-brand-600">
+      <h2 class="font-extrabold text-lg">🔑 تغيير كلمة المرور</h2>
+      ${forced ? '<p class="text-sm text-amber-700 bg-amber-50 rounded-lg p-2">لأمان حسابك، غيّر كلمة المرور الافتراضية قبل المتابعة.</p>' : ''}
+      <input name="current" type="password" required placeholder="كلمة المرور الحالية" autocomplete="current-password" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+      <input name="password" type="password" required minlength="6" placeholder="كلمة المرور الجديدة (6 أحرف على الأقل)" autocomplete="new-password" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+      <input name="confirm" type="password" required minlength="6" placeholder="تأكيد كلمة المرور الجديدة" autocomplete="new-password" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+      <p id="pwMsg" class="text-sm text-rose-600 hidden"></p>
+      <div class="flex gap-2">
+        <button class="flex-1 bg-brand-600 hover:bg-brand-700 text-white rounded-lg py-2 font-bold">حفظ</button>
+        ${forced ? '' : '<button type="button" id="pwCancel" class="px-4 rounded-lg border border-slate-300">إلغاء</button>'}
+      </div>
+    </form>
+  </div>`);
+  const f = document.getElementById('pwForm'), msg = document.getElementById('pwMsg');
+  document.getElementById('pwCancel')?.addEventListener('click', () => document.getElementById('pwModal').remove());
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(f));
+    if (d.password !== d.confirm) { msg.textContent = 'كلمتا المرور غير متطابقتين'; msg.classList.remove('hidden'); return; }
+    try {
+      await send('./api/auth/password', 'POST', { current: d.current, password: d.password });
+      document.getElementById('pwModal').remove();
+      if (ME) ME.must_change = false;
+      toast('تم تغيير كلمة المرور ✅');
+    } catch (err) { msg.textContent = err.message; msg.classList.remove('hidden'); }
+  };
+}
+
+function toast(text) {
+  const t = document.createElement('div');
+  t.className = 'fixed bottom-24 md:bottom-6 inset-x-0 mx-auto w-fit z-[70] bg-brand-700 text-white text-sm px-4 py-2 rounded-xl shadow-lg';
+  t.textContent = text;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
 }
 
 async function startRefresh(params = '') {
