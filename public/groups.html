@@ -9,7 +9,7 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-<style>body{font-family:'Tajawal',system-ui,sans-serif}.line-clamp-3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}</style>
+<style>html,body{overflow-x:hidden;max-width:100%}body{font-family:'Tajawal',system-ui,sans-serif}select,input{max-width:100%;min-width:0}main>*{min-width:0}.line-clamp-3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}</style>
 <script src="./app.js"></script>
 </head>
 <body class="bg-[#f8f6f1] text-slate-800 min-h-screen">
@@ -17,9 +17,9 @@
 <main class="max-w-7xl mx-auto px-3 sm:px-4 py-4 space-y-4">
   <div class="flex flex-wrap items-center gap-2 justify-between">
     <h1 class="text-xl sm:text-2xl font-extrabold">المجموعات والإحصائيات الشهرية</h1>
-    <div class="flex gap-2">
-      <select id="project" class="border border-slate-300 rounded-lg px-2 py-2 text-sm bg-white"><option value="">كل المشاريع</option></select>
-      <select id="month" class="border border-slate-300 rounded-lg px-2 py-2 text-sm bg-white"></select>
+    <div class="grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto">
+      <select id="project" class="w-full sm:w-auto sm:max-w-[260px] truncate border border-slate-300 rounded-lg px-2 py-2 text-sm bg-white"><option value="">كل المشاريع</option></select>
+      <select id="month" class="w-full sm:w-auto border border-slate-300 rounded-lg px-2 py-2 text-sm bg-white"></select>
     </div>
   </div>
   <section id="cards" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></section>
@@ -44,7 +44,7 @@ function card(g) {
     </div>`;
   const byP = Object.fromEntries(s.byPlatform.map((r) => [r.platform, r]));
   return `
-  <article class="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-brand-600 p-4 flex flex-col gap-4">
+  <article class="min-w-0 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-brand-600 p-3 sm:p-4 flex flex-col gap-4">
     <header class="flex items-center gap-3">
       <div class="w-14 h-14 rounded-2xl bg-brand-50 ring-2 ring-gold-300 overflow-hidden flex items-center justify-center shrink-0">
         ${g.logo ? `<img src="${esc(g.logo)}" class="w-full h-full object-cover" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode('${esc(g.name).trim()[0] || '?'}'))">` : `<span class="text-2xl font-extrabold text-brand-700">${esc(g.name).trim()[0]}</span>`}

@@ -47,18 +47,23 @@ const api = async (path, opts) => {
 const monthName = (m) => new Date(m + '-01T00:00:00Z').toLocaleDateString('ar-IQ', { year: 'numeric', month: 'long', timeZone: 'UTC' });
 
 function renderNav(active) {
-  const links = [['./', 'المنشورات'], ['./stats', 'الإحصائيات'], ['./groups', 'المجموعات'], ['./accounts', 'الحسابات']];
+  const links = [['./', 'المنشورات', '📰'], ['./stats', 'الإحصائيات', '📊'], ['./groups', 'المجموعات', '🗂️'], ['./accounts', 'الحسابات', '⚙️']];
   document.getElementById('nav').innerHTML = `
   <header class="bg-white/95 backdrop-blur border-b-2 border-gold-400 sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
-      <a href="./" class="flex items-center gap-2 font-extrabold text-lg text-brand-700 whitespace-nowrap"><img src="./logo.png" alt="الفادي" class="w-9 h-9"><span>الفادي <span class="hidden sm:inline text-sm font-medium text-gold-600">| الإعلام الموازي</span></span></a>
-      <nav class="flex gap-1 overflow-x-auto text-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
+      <a href="./" class="flex items-center gap-2 font-extrabold text-lg text-brand-700 whitespace-nowrap min-w-0"><img src="./logo.png" alt="الفادي" class="w-9 h-9 shrink-0"><span class="truncate">الفادي <span class="text-sm font-medium text-gold-600">| الإعلام الموازي</span></span></a>
+      <nav class="hidden md:flex gap-1 text-sm">
         ${links.map(([h, t]) => `<a href="${h}" class="px-3 py-1.5 rounded-lg whitespace-nowrap ${active === h ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-brand-50 hover:text-brand-700'}">${t}</a>`).join('')}
       </nav>
-      <button id="refreshBtn" class="hidden sm:inline-flex items-center gap-1 text-sm px-3 py-1.5 rounded-lg border border-gold-400 text-gold-700 hover:bg-gold-50">🔄 <span>تحديث</span></button>
+      <button id="refreshBtn" class="shrink-0 inline-flex items-center gap-1 text-sm px-3 py-1.5 rounded-lg border border-gold-400 text-gold-700 hover:bg-gold-50" aria-label="تحديث">🔄 <span class="hidden sm:inline">تحديث</span></button>
     </div>
     <div id="syncBar" class="hidden h-1 bg-gold-100"><div class="h-1 bg-gold-500 transition-all" style="width:0"></div></div>
-  </header>`;
+  </header>
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t-2 border-gold-400 grid grid-cols-4" style="padding-bottom:env(safe-area-inset-bottom)">
+    ${links.map(([h, t, i]) => `<a href="${h}" class="flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] ${active === h ? 'text-brand-700 font-bold' : 'text-slate-500'}">
+      <span class="text-lg leading-none ${active === h ? '' : 'grayscale opacity-70'}">${i}</span>${t}</a>`).join('')}
+  </nav>`;
+  document.body.classList.add('pb-20', 'md:pb-0');
   document.getElementById('refreshBtn').onclick = () => startRefresh();
   pollStatus();
 }
@@ -78,12 +83,12 @@ async function pollStatus(force) {
   if (s.running) {
     bar.classList.remove('hidden');
     bar.firstElementChild.style.width = `${s.total ? (s.progress / s.total) * 100 : 5}%`;
-    btn.querySelector('span').textContent = `${s.progress}/${s.total}`;
+    btn.querySelector('span').textContent = `${s.progress}/${s.total}`; btn.querySelector('span').classList.remove('hidden');
     btn.disabled = true;
     pollTimer = setTimeout(() => pollStatus(true), 2500);
   } else {
     bar.classList.add('hidden');
-    btn.querySelector('span').textContent = 'تحديث';
+    btn.querySelector('span').textContent = 'تحديث'; btn.querySelector('span').classList.add('hidden');
     btn.disabled = false;
     if (force && typeof window.onSyncDone === 'function') window.onSyncDone();
   }
@@ -126,7 +131,7 @@ function openPlayer(p) {
         <div class="flex items-center gap-2 px-3 py-2 border-b-2 border-gold-400">
           <span id="pmBadge"></span>
           <div id="pmTitle" class="font-bold text-sm truncate flex-1"></div>
-          <a id="pmOpen" target="_blank" rel="noopener" class="text-xs text-brand-700 hover:underline whitespace-nowrap">فتح في المنصة الأصلية ↗</a>
+          <a id="pmOpen" target="_blank" rel="noopener" class="text-xs text-brand-700 hover:underline whitespace-nowrap"><span class="hidden sm:inline">فتح في المنصة الأصلية </span>↗</a>
           <button id="pmClose" class="w-8 h-8 rounded-full hover:bg-slate-100 text-xl leading-none" aria-label="إغلاق">×</button>
         </div>
         <div id="pmBody" class="bg-black flex-1 overflow-auto"></div>
@@ -185,12 +190,12 @@ function renderPeriodPicker(el, onChange, storeKey = 'period') {
   const st = { key: saved.key || 'all', from: saved.from || '', to: saved.to || '' };
   const draw = () => {
     el.innerHTML = `
-      <div class="flex gap-1.5 overflow-x-auto pb-1 text-sm">
-        ${PERIODS.map(([k, n]) => `<button data-k="${k}" class="px-3 py-1.5 rounded-full border whitespace-nowrap ${st.key === k ? 'bg-brand-600 text-white border-brand-600' : 'bg-white border-slate-300 hover:border-gold-400'}">${n}</button>`).join('')}
+      <div class="flex flex-wrap gap-1.5 text-xs sm:text-sm">
+        ${PERIODS.map(([k, n]) => `<button data-k="${k}" class="px-2.5 sm:px-3 py-1.5 rounded-full border whitespace-nowrap ${st.key === k ? 'bg-brand-600 text-white border-brand-600' : 'bg-white border-slate-300 hover:border-gold-400'}">${n}</button>`).join('')}
       </div>
-      <div class="${st.key === 'custom' ? 'flex' : 'hidden'} flex-wrap items-center gap-2 mt-2 text-sm">
-        <label class="flex items-center gap-1">من <input type="date" data-f="from" value="${st.from}" class="border border-slate-300 rounded-lg px-2 py-1.5"></label>
-        <label class="flex items-center gap-1">إلى <input type="date" data-f="to" value="${st.to}" class="border border-slate-300 rounded-lg px-2 py-1.5"></label>
+      <div class="${st.key === 'custom' ? 'grid' : 'hidden'} grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 mt-2 text-sm">
+        <label class="flex items-center gap-1 min-w-0">من <input type="date" data-f="from" value="${st.from}" class="min-w-0 w-full border border-slate-300 rounded-lg px-2 py-1.5"></label>
+        <label class="flex items-center gap-1 min-w-0">إلى <input type="date" data-f="to" value="${st.to}" class="min-w-0 w-full border border-slate-300 rounded-lg px-2 py-1.5"></label>
       </div>`;
     el.querySelectorAll('button[data-k]').forEach((b) => b.onclick = () => {
       st.key = b.dataset.k;

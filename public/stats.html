@@ -9,7 +9,7 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-<style>body{font-family:'Tajawal',system-ui,sans-serif}.line-clamp-3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}</style>
+<style>html,body{overflow-x:hidden;max-width:100%}body{font-family:'Tajawal',system-ui,sans-serif}select,input{max-width:100%;min-width:0}main>*{min-width:0}.line-clamp-3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}</style>
 <script src="./app.js"></script>
 </head>
 <body class="bg-[#f8f6f1] text-slate-800 min-h-screen">
@@ -22,10 +22,10 @@
 
   <section class="bg-white rounded-2xl border border-slate-200 p-3 space-y-3">
     <div id="periodBox"></div>
-    <div class="flex flex-wrap gap-2 items-center text-sm">
-      <select id="group" class="border border-slate-300 rounded-lg px-2 py-2"><option value="">كل المجموعات</option></select>
-      <select id="platform" class="border border-slate-300 rounded-lg px-2 py-2"><option value="">كل المنصات</option></select>
-      <div class="inline-flex rounded-lg border border-slate-300 overflow-hidden ms-auto">
+    <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 items-center text-sm">
+      <select id="group" class="w-full sm:w-auto border border-slate-300 rounded-lg px-2 py-2 bg-white"><option value="">كل المجموعات</option></select>
+      <select id="platform" class="w-full sm:w-auto border border-slate-300 rounded-lg px-2 py-2 bg-white"><option value="">كل المنصات</option></select>
+      <div class="col-span-2 sm:col-span-1 grid grid-cols-2 sm:inline-flex rounded-lg border border-slate-300 overflow-hidden sm:ms-auto">
         <button data-g="day" class="gran px-3 py-2">يومي</button>
         <button data-g="month" class="gran px-3 py-2 border-s border-slate-300">شهري</button>
       </div>
@@ -45,8 +45,13 @@
 
   <section class="bg-white rounded-2xl border border-slate-200">
     <h2 class="font-bold p-3 sm:p-4 pb-0">تفاصيل كل صفحة</h2>
-    <p class="text-xs text-slate-500 px-3 sm:px-4">اضغط على عنوان العمود للترتيب</p>
-    <div class="overflow-x-auto p-2"><table id="accTable" class="w-full text-sm whitespace-nowrap"></table></div>
+    <div class="flex items-center justify-between gap-2 px-3 sm:px-4">
+      <p class="hidden md:block text-xs text-slate-500">اضغط على عنوان العمود للترتيب</p>
+      <label class="md:hidden flex items-center gap-2 text-xs text-slate-600 w-full">ترتيب حسب
+        <select id="mSort" class="flex-1 border border-slate-300 rounded-lg px-2 py-1.5 bg-white"></select></label>
+    </div>
+    <div class="hidden md:block overflow-x-auto p-2"><table id="accTable" class="w-full text-sm whitespace-nowrap"></table></div>
+    <div id="accCards" class="md:hidden p-2 space-y-2"></div>
   </section>
 
   <section class="bg-white rounded-2xl border border-slate-200">
@@ -110,7 +115,7 @@ function renderKpis(d) {
   const active = d.accounts.filter((a) => a.posts > 0).length;
   const cards = [
     ['📝 المنشورات', fmt(t.posts)], ['📅 معدل يومي', (t.posts / d.days).toFixed(1)], ['👁️ المشاهدات', fmt(t.views)],
-    ['⚡ التفاعل', fmt(t.engagement)], ['👥 المتابعون', fmt(t.followers)], ['✅ صفحات نشطة', `${active} / ${d.accounts.length}`],
+    ['⚡ التفاعل', fmt(t.engagement)], ['👥 المتابعون', fmt(t.followers)], ['✅ صفحات نشطة', `${active} من ${d.accounts.length}`],
   ];
   kpis.innerHTML = cards.map(([l, v]) => `<div class="bg-white rounded-2xl border border-slate-200 border-b-4 border-b-gold-400 p-3 sm:p-4">
     <div class="text-xs text-slate-500">${l}</div><div class="text-xl sm:text-2xl font-extrabold mt-1 text-brand-700">${v}</div></div>`).join('');
@@ -139,6 +144,8 @@ function renderChart(d) {
     ${d.cols.map((b, i) => `<div class="shrink-0 text-center overflow-visible" style="width:${w}px">${i % every === 0 ? bucketLabel(b) : ''}</div>`).join('')}
   </div>
   ${d.totals.posts ? '' : '<p class="text-center text-slate-500 py-6">لا توجد منشورات في هذه الفترة</p>'}`;
+  // إظهار الأحدث أولاً على الشاشات الصغيرة (الاتجاه من اليمين لليسار)
+  chart.scrollLeft = -chart.scrollWidth;
 }
 
 const COLS = [
@@ -170,6 +177,25 @@ function renderTable() {
       <td class="px-2 py-2">${fmt(Math.round(a.avgEng))}</td>
       <td class="px-2 py-2 text-slate-500">${a.last_post ? timeAgo(a.last_post) : '—'}</td>
     </tr>`).join('')}</tbody>`;
+  mSort.innerHTML = COLS.filter(([k]) => !['name', 'group_name'].includes(k)).map(([k, n]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${n}</option>`).join('');
+  mSort.onchange = () => { S.sort = mSort.value; S.dir = -1; renderTable(); };
+  const mstat = (l, v) => `<div class="bg-brand-50/60 rounded-lg px-2 py-1.5"><div class="text-[10px] text-slate-500">${l}</div><div class="font-bold text-sm">${v}</div></div>`;
+  accCards.innerHTML = rows.map((a) => `
+    <div class="border border-slate-200 rounded-xl p-2.5">
+      <div class="flex items-center gap-2 min-w-0">
+        ${badge(a.platform)}
+        <div class="min-w-0 flex-1">
+          <a href="./?group=${a.group_slug}" class="block font-bold truncate" dir="ltr" style="text-align:right">@${esc(a.handle || '')}</a>
+          <div class="text-xs text-slate-500 truncate">${esc(a.group_name)}</div>
+        </div>
+        ${a.last_error ? '<span title="' + esc(a.last_error) + '">⚠️</span>' : ''}
+        <div class="text-left shrink-0"><div class="font-extrabold text-brand-700">${fmt(a.posts)}</div><div class="text-[10px] text-slate-500">منشور</div></div>
+      </div>
+      <div class="grid grid-cols-4 gap-1.5 mt-2 text-center">
+        ${mstat('المتابعون', fmt(a.followers))}${mstat('معدل يومي', a.perDay.toFixed(1))}${mstat('المشاهدات', fmt(a.views))}${mstat('التفاعل', fmt(a.engagement))}
+      </div>
+      <div class="text-[11px] text-slate-500 mt-1.5">❤️ ${fmt(a.likes)} · 💬 ${fmt(a.comments)} · 🔁 ${fmt(a.shares)} · آخر منشور: ${a.last_post ? timeAgo(a.last_post) : '—'}</div>
+    </div>`).join('');
   accTable.querySelectorAll('th').forEach((th) => th.onclick = () => {
     S.dir = S.sort === th.dataset.k ? -S.dir : -1; S.sort = th.dataset.k; renderTable();
   });
@@ -190,7 +216,7 @@ function renderMatrix(d) {
       ${cols.map((b) => `<th class="px-1 py-1 font-normal">${bucketLabel(b)}</th>`).join('')}
     </tr></thead><tbody>
     ${d.accounts.map((a) => `<tr class="border-t border-slate-100">
-      <td class="sticky right-0 bg-white px-2 py-1 z-10"><span class="flex items-center gap-1.5">${badge(a.platform, 'w-4 h-4 text-[8px]')}<span dir="ltr">@${esc(a.handle || '')}</span></span></td>
+      <td class="sticky right-0 bg-white px-2 py-1 z-10 shadow-[-4px_0_6px_-4px_rgba(0,0,0,.15)]"><span class="flex items-center gap-1.5">${badge(a.platform, 'w-4 h-4 text-[8px]')}<span dir="ltr" class="truncate max-w-[110px] sm:max-w-none">@${esc(a.handle || '')}</span></span></td>
       <td class="px-2 py-1 text-center font-bold text-brand-700">${a.posts}</td>
       ${cols.map((b) => { const n = cell[`${a.id}|${b}`] || 0; return `<td class="text-center min-w-[30px] px-1 py-1 rounded" style="${shade(n)}">${n || '·'}</td>`; }).join('')}
     </tr>`).join('')}</tbody>`;
