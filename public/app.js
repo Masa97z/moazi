@@ -57,10 +57,10 @@ async function renderNav(active) {
   const links = [...ALL.filter(([k]) => (ME.pages || []).includes(k)).map(([, h, t, i]) => [h, t, i]), ...(isAdmin ? [['./admin', 'الإدارة', '⚙️']] : [])];
   document.getElementById('nav').innerHTML = `
   <header class="bg-white/95 backdrop-blur border-b-2 border-gold-400 sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
+    <div class="max-w-7xl mx-auto px-3 sm:px-4 h-16 flex items-center justify-between gap-2">
       <a href="./" class="flex items-center gap-2 font-extrabold text-lg text-brand-700 whitespace-nowrap min-w-0"><img src="./logo.png" alt="الفادي" class="w-9 h-9 shrink-0"><span class="truncate">الفادي</span></a>
-      <nav class="hidden md:flex gap-1 text-sm">
-        ${links.map(([h, t]) => `<a href="${h}" class="px-3 py-1.5 rounded-lg whitespace-nowrap ${active === h ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-brand-50 hover:text-brand-700'}">${t}</a>`).join('')}
+      <nav class="hidden md:flex gap-1.5 text-base font-medium">
+        ${links.map(([h, t]) => `<a href="${h}" class="px-4 py-2 rounded-xl whitespace-nowrap ${active === h ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-brand-50 hover:text-brand-700'}">${t}</a>`).join('')}
       </nav>
       <div class="flex items-center gap-1.5 shrink-0">
         <button id="refreshBtn" class="inline-flex items-center gap-1 text-sm px-3 py-1.5 rounded-lg border border-gold-400 text-gold-700 hover:bg-gold-50" aria-label="تحديث">🔄 <span class="hidden sm:inline">تحديث</span></button>
@@ -77,8 +77,8 @@ async function renderNav(active) {
       </div>
     </div>
     <nav class="md:hidden grid border-t border-slate-100 bg-white" style="grid-template-columns:repeat(${links.length},minmax(0,1fr))">
-      ${links.map(([h, t, i]) => `<a href="${h}" class="flex flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] border-b-2 ${active === h ? 'text-brand-700 font-bold border-brand-600' : 'text-slate-500 border-transparent'}">
-        <span class="text-base leading-none ${active === h ? '' : 'grayscale opacity-70'}">${i}</span>${t}</a>`).join('')}
+      ${links.map(([h, t, i]) => `<a href="${h}" class="flex flex-col items-center justify-center gap-1 py-2.5 text-[13px] border-b-[3px] ${active === h ? 'text-brand-700 font-bold border-brand-600' : 'text-slate-500 border-transparent'}">
+        <span class="text-2xl leading-none ${active === h ? '' : 'grayscale opacity-70'}">${i}</span>${t}</a>`).join('')}
     </nav>
     <div id="syncBar" class="hidden h-1 bg-gold-100"><div class="h-1 bg-gold-500 transition-all" style="width:0"></div></div>
   </header>
