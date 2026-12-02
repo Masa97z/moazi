@@ -19,7 +19,6 @@
   <section id="summary" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3"></section>
 
   <section class="bg-white rounded-2xl border border-slate-200 p-3 flex flex-wrap gap-2 items-center">
-    <input id="q" type="search" placeholder="بحث في المنشورات..." class="w-full sm:w-auto sm:flex-1 sm:min-w-[160px] border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
     <select id="group" class="flex-1 sm:flex-none border border-slate-300 rounded-lg px-2 py-2 text-sm bg-white"><option value="">كل المجموعات</option></select>
     <select id="month" class="flex-1 sm:flex-none border border-slate-300 rounded-lg px-2 py-2 text-sm bg-white"><option value="">كل الأشهر</option></select>
     <select id="sort" class="flex-1 sm:flex-none border border-slate-300 rounded-lg px-2 py-2 text-sm bg-white">
@@ -98,7 +97,6 @@ async function loadPosts(reset) {
   if (group.value) params.set('group', group.value);
   if (month.value) params.set('month', month.value);
   Object.entries(periodParams(period?.range())).forEach(([k, v]) => params.set(k, v));
-  if (q.value.trim()) params.set('q', q.value.trim());
   const r = await api('./api/posts?' + params);
   r.rows.forEach((p) => POSTS[p.id] = p);
   posts.insertAdjacentHTML('beforeend', r.rows.map(postCard).join(''));
@@ -110,7 +108,6 @@ async function loadPosts(reset) {
 
 period = renderPeriodPicker(periodBox, () => { loadSummary(); loadPosts(true); });
 let t;
-q.oninput = () => { clearTimeout(t); t = setTimeout(() => loadPosts(true), 350); };
 [group, month, sort].forEach((el) => el.onchange = () => loadPosts(true));
 more.onclick = () => loadPosts(false);
 window.onSyncDone = () => { loadSummary(); loadPosts(true); };

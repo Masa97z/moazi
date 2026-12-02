@@ -17,7 +17,6 @@
 <main class="max-w-7xl mx-auto px-3 sm:px-4 py-4 space-y-4">
   <div class="flex flex-wrap items-center gap-2 justify-between">
     <h1 class="text-xl sm:text-2xl font-extrabold">الحسابات المرصودة</h1>
-    <input id="q" type="search" placeholder="بحث..." class="w-full sm:w-64 border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
   </div>
   <p id="lastRun" class="text-sm text-slate-500"></p>
   <section id="list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2"></section>
@@ -26,8 +25,7 @@
 renderNav('./accounts');
 let ACCS = [];
 function render() {
-  const t = q.value.trim().toLowerCase();
-  const rows = ACCS.filter((a) => !t || `${a.handle} ${a.name} ${a.group_name}`.toLowerCase().includes(t));
+  const rows = ACCS;
   list.innerHTML = rows.map((a) => `
     <div class="bg-white rounded-xl border border-slate-200 p-3 flex gap-3 items-center min-w-0">
       ${a.avatar_url ? `<img src="${esc(a.avatar_url)}" class="w-10 h-10 rounded-full object-cover bg-slate-100 shrink-0" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{innerHTML:badge('${a.platform}','w-10 h-10 text-xs')}))">` : badge(a.platform, 'w-10 h-10 text-xs')}
@@ -50,7 +48,6 @@ async function load() {
   lastRun.textContent = s.lastRun ? `آخر تحديث: ${timeAgo(s.lastRun.finished)} · ${accs.length} حساب` : `${accs.length} حساب`;
   render();
 }
-q.oninput = render;
 window.onSyncDone = load;
 load();
 </script>

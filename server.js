@@ -202,9 +202,15 @@ const ADMIN = {
     if (!/^https?:\/\//i.test(url)) bad('الرابط يجب أن يبدأ بـ https://');
     const platform = body.platform || detectPlatform(url) || bad('لم أتعرف على المنصة من الرابط');
     if (!PLATFORMS.includes(platform)) bad('منصة غير مدعومة');
-    if (!db.prepare('SELECT id FROM groups WHERE id=?').get(body.group_id)) bad('اختر مجموعة');
     const clean = cleanUrl(url);
     const handle = parseHandle(platform, clean);
+    // صفحة مستقلة: تُنشأ لها مجموعة خاصة باسمها
+    if (body.group_id === 'standalone' || body.standalone) {
+      const name = String(body.name || '').trim() || (handle ? '@' + handle : clean);
+      const sort = (db.prepare('SELECT MAX(sort) m FROM groups').get().m ?? 0) + 1;
+      body.group_id = Number(db.prepare('INSERT INTO groups(slug,name,project,logo_url,sort) VALUES(?,?,?,?,?)').run(slugify(name), name, 'صفحات مستقلة', '', sort).lastInsertRowid);
+    }
+    if (!db.prepare('SELECT id FROM groups WHERE id=?').get(body.group_id)) bad('اختر مجموعة أو "صفحة مستقلة"');
     const exists = db.prepare('SELECT id FROM accounts WHERE platform=? AND url=?').get(platform, clean);
     if (exists) { db.prepare('UPDATE accounts SET group_id=?, active=1 WHERE id=?').run(body.group_id, exists.id); return { id: exists.id, existed: true }; }
     const r = db.prepare('INSERT INTO accounts(group_id,platform,handle,url,note) VALUES(?,?,?,?,?)').run(body.group_id, platform, handle, clean, String(body.note || '').trim() || null);
@@ -220,13 +226,14 @@ const ADMIN = {
   'DELETE /api/admin/accounts/:id': (q, { params }) => { db.prepare('DELETE FROM accounts WHERE id=?').run(params.id); return { ok: true }; },
 
   // المستخدمون
-  'GET /api/admin/users': () => db.prepare('SELECT id, username, role, must_change, created_at, last_login_at FROM users ORDER BY id').all(),
+  'GET /api/admin/users': () => db.prepare('SELECT id, username, role, must_change, created_at, last_login_at, pages FROM users ORDER BY id').all().map((u) => ({ ...u, pages: auth.userPages(u) })),
   'POST /api/admin/users': (q, { body }) => {
     if (!auth.validUsername(body.username)) bad('اسم المستخدم: 3 إلى 32 حرفاً (حروف وأرقام و . _ -)');
     if (!auth.validPassword(body.password)) bad('كلمة المرور 6 أحرف على الأقل');
     if (db.prepare('SELECT id FROM users WHERE username=?').get(body.username)) bad('اسم المستخدم موجود مسبقاً');
     const role = body.role === 'admin' ? 'admin' : 'user';
-    const r = db.prepare('INSERT INTO users(username,password_hash,role,must_change,created_at) VALUES(?,?,?,?,?)').run(body.username, auth.hashPassword(body.password), role, 1, new Date().toISOString());
+    const pages = JSON.stringify(Array.isArray(body.pages) ? body.pages.filter((k) => auth.PAGE_KEYS.includes(k)) : auth.PAGE_KEYS);
+    const r = db.prepare('INSERT INTO users(username,password_hash,role,must_change,created_at,pages) VALUES(?,?,?,?,?,?)').run(body.username, auth.hashPassword(body.password), role, 1, new Date().toISOString(), pages);
     return { id: Number(r.lastInsertRowid) };
   },
   'PUT /api/admin/users/:id': (q, { body, params, user }) => {
@@ -234,6 +241,9 @@ const ADMIN = {
     if (body.role && body.role !== u.role) {
       if (u.id === user.id) bad('لا يمكنك تغيير صلاحيتك بنفسك');
       db.prepare('UPDATE users SET role=? WHERE id=?').run(body.role === 'admin' ? 'admin' : 'user', u.id);
+    }
+    if (Array.isArray(body.pages)) {
+      db.prepare('UPDATE users SET pages=? WHERE id=?').run(JSON.stringify(body.pages.filter((k) => auth.PAGE_KEYS.includes(k))), u.id);
     }
     if (body.password) {
       if (!auth.validPassword(body.password)) bad('كلمة المرور 6 أحرف على الأقل');
@@ -261,14 +271,14 @@ const AUTH = {
     const { token, expires } = auth.createSession(u.id);
     db.prepare('UPDATE users SET last_login_at=? WHERE id=?').run(new Date().toISOString(), u.id);
     res.setHeader('Set-Cookie', auth.sessionCookie(req, token, expires));
-    return { ok: true, username: u.username, role: u.role, must_change: !!u.must_change };
+    return { ok: true, username: u.username, role: u.role, must_change: !!u.must_change, pages: auth.userPages(u) };
   },
   'POST /api/auth/logout': (q, { req, res, user }) => {
     auth.destroySession(user?.token);
     res.setHeader('Set-Cookie', auth.sessionCookie(req, null));
     return { ok: true };
   },
-  'GET /api/auth/me': (q, { user }) => (user ? { username: user.username, role: user.role, must_change: user.must_change } : null),
+  'GET /api/auth/me': (q, { user }) => (user ? { username: user.username, role: user.role, must_change: user.must_change, pages: user.pages } : null),
   'POST /api/auth/password': (q, { body, user }) => {
     if (!user) bad('يجب تسجيل الدخول', 401);
     const u = db.prepare('SELECT * FROM users WHERE id=?').get(user.id);
@@ -296,6 +306,13 @@ add(ADMIN, 'admin');
 add(api, 'user');
 // تحديث كل الحسابات متاح للمستخدم، أما تحديث حساب واحد فللأدمن
 const ADMIN_ONLY_QUERY = (route, q) => route === 'POST /api/refresh' && q.account;
+// كل API عادي يحتاج صلاحية صفحة واحدة على الأقل من القائمة
+const API_PAGES = {
+  'GET /api/posts': ['posts'], 'GET /api/summary': ['posts'], 'GET /api/months': ['posts', 'groups', 'stats'],
+  'GET /api/stats': ['stats'], 'GET /api/groups': ['groups', 'posts', 'stats'], 'GET /api/accounts': ['accounts'],
+};
+const FILE_PAGE = { '/index.html': 'posts', '/stats.html': 'stats', '/groups.html': 'groups', '/accounts.html': 'accounts' };
+const PAGE_URL = { posts: './', stats: './stats', groups: './groups', accounts: './accounts' };
 
 async function readBody(req) {
   if (req.method === 'GET' || req.method === 'HEAD') return {};
@@ -325,6 +342,7 @@ const server = http.createServer(async (req, res) => {
     const routeKey = `${method} ${url.pathname}`;
     if (role !== 'public' && !user) return json(res, 401, { error: 'يجب تسجيل الدخول' });
     if ((role === 'admin' || ADMIN_ONLY_QUERY(routeKey, q)) && user.role !== 'admin') return json(res, 403, { error: 'هذه الصفحة للأدمن فقط' });
+    if (role === 'user' && API_PAGES[routeKey] && !API_PAGES[routeKey].some((k) => user.pages.includes(k))) return json(res, 403, { error: 'ليست لديك صلاحية لهذه الصفحة' });
     try {
       const m = url.pathname.match(re);
       const params = Object.fromEntries(keys.map((k, i) => [k, +m[i + 1]]));
@@ -342,6 +360,13 @@ const server = http.createServer(async (req, res) => {
   if (file.endsWith('.html') && !PUBLIC_FILES.has(file)) {
     if (!user) { res.writeHead(302, { Location: url.pathname === '/' ? 'login' : './login' }); return res.end(); }
     if (file === '/admin.html' && user.role !== 'admin') { res.writeHead(302, { Location: './' }); return res.end(); }
+    const need = FILE_PAGE[file];
+    if (need && !user.pages.includes(need)) {
+      const first = user.pages[0];
+      if (first) { res.writeHead(302, { Location: url.pathname === '/' ? PAGE_URL[first].replace('./', '') || './' : PAGE_URL[first] }); return res.end(); }
+      res.writeHead(403, { 'Content-Type': 'text/html; charset=utf-8' });
+      return res.end('<!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:system-ui;text-align:center;padding:60px 20px;background:#f8f6f1;color:#0f6655"><h2>لا توجد صفحات مسموحة لحسابك</h2><p>تواصل مع الأدمن لمنحك الصلاحيات.</p><p><a href="./login" onclick="fetch(\'./api/auth/logout\',{method:\'POST\',headers:{\'Content-Type\':\'application/json\'},body:\'{}\'})">تسجيل الخروج</a></p></body></html>');
+    }
   }
   const full = path.join(ROOT, 'public', path.normalize(file).replace(/^(\.\.[/\\])+/, ''));
   if (!full.startsWith(path.join(ROOT, 'public')) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {

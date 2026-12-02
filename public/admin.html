@@ -41,10 +41,15 @@
   <section id="tab-pages" class="space-y-4 hidden">
     <div class="grid md:grid-cols-2 gap-3">
       <form id="addAcc" class="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-brand-600 p-4 space-y-2 text-sm">
-        <h2 class="font-bold">➕ إضافة صفحة / حساب</h2>
+        <h2 class="font-bold">➕ إضافة صفحة</h2>
+        <div class="grid grid-cols-2 bg-slate-100 rounded-lg p-1 gap-1 text-xs">
+          <label class="text-center"><input type="radio" name="mode" value="group" checked class="peer hidden"><span class="block py-1.5 rounded-md peer-checked:bg-white peer-checked:shadow peer-checked:font-bold cursor-pointer">داخل مجموعة</span></label>
+          <label class="text-center"><input type="radio" name="mode" value="standalone" class="peer hidden"><span class="block py-1.5 rounded-md peer-checked:bg-white peer-checked:shadow peer-checked:font-bold cursor-pointer">صفحة مستقلة</span></label>
+        </div>
         <input name="url" required placeholder="رابط الصفحة، مثل https://www.instagram.com/name" dir="ltr" class="w-full border border-slate-300 rounded-lg px-3 py-2">
         <div class="grid grid-cols-2 gap-2">
-          <select name="group_id" required class="w-full border border-slate-300 rounded-lg px-2 py-2 bg-white"></select>
+          <select name="group_id" class="w-full border border-slate-300 rounded-lg px-2 py-2 bg-white"></select>
+          <input name="name" placeholder="اسم الصفحة (اختياري)" class="hidden w-full border border-slate-300 rounded-lg px-3 py-2">
           <select name="platform" class="w-full border border-slate-300 rounded-lg px-2 py-2 bg-white"><option value="">المنصة: تلقائي من الرابط</option></select>
         </div>
         <input name="note" placeholder="ملاحظة (اختياري)" class="w-full border border-slate-300 rounded-lg px-3 py-2">
@@ -70,6 +75,7 @@
       <input name="password" required minlength="6" type="password" placeholder="كلمة المرور" autocomplete="new-password" class="border border-slate-300 rounded-lg px-3 py-2">
       <select name="role" class="border border-slate-300 rounded-lg px-2 py-2 bg-white"><option value="user">مستخدم (عرض فقط)</option><option value="admin">أدمن</option></select>
       <button class="bg-brand-600 hover:bg-brand-700 text-white rounded-lg py-2 font-bold">إضافة</button>
+      <div id="pageChecks" class="sm:col-span-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs"><span class="text-slate-500">الصفحات المسموحة:</span></div>
       <p class="sm:col-span-4 text-xs text-slate-500">سيُطلب من المستخدم تغيير كلمة المرور عند أول دخول.</p>
     </form>
     <div id="usersList" class="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100"></div>
@@ -79,6 +85,7 @@
 <script>
 renderNav('./admin');
 const SOURCE_NAMES = { 'youtube-api': 'YouTube API', 'meta-graph': 'Meta Graph', apify: 'Apify', scraper: 'السحب المجاني', 'telegram-web': 'تيليجرام (صفحة عامة)' };
+const PAGE_NAMES = { posts: 'المنشورات', stats: 'الإحصائيات', groups: 'المجموعات', accounts: 'الحسابات' };
 const PERM_HELP = { pages_show_list: 'عرض الصفحات التي تديرها', pages_read_engagement: 'قراءة منشورات وتفاعل الصفحات', instagram_basic: 'قراءة حساب انستغرام' };
 const ok = (fn) => async (...a) => { try { await fn(...a); } catch (e) { toast('⚠️ ' + e.message); } };
 
@@ -204,13 +211,21 @@ async function loadPages() {
       </div>
     </details>`).join('');
 }
+const syncMode = () => {
+  const standalone = addAcc.querySelector('input[name=mode]:checked').value === 'standalone';
+  addAcc.group_id.classList.toggle('hidden', standalone);
+  addAcc.name.classList.toggle('hidden', !standalone);
+};
+addAcc.querySelectorAll('input[name=mode]').forEach((r) => r.onchange = syncMode);
 addAcc.onsubmit = ok(async (e) => {
   e.preventDefault();
   const d = Object.fromEntries(new FormData(addAcc));
-  d.group_id = +d.group_id;
+  if (d.mode === 'standalone') d.group_id = 'standalone';
+  else { if (!d.group_id) throw new Error('اختر المجموعة'); d.group_id = +d.group_id; }
+  delete d.mode;
   const r = await send('./api/admin/accounts', 'POST', d);
   toast(r.existed ? 'الحساب موجود مسبقاً وتم تفعيله' : 'تمت الإضافة، جارٍ جلب البيانات…');
-  addAcc.url.value = ''; addAcc.note.value = '';
+  addAcc.url.value = ''; addAcc.note.value = ''; addAcc.name.value = '';
   loadPages(); pollStatus(true);
 });
 addGroup.onsubmit = ok(async (e) => {
@@ -236,6 +251,8 @@ const delAcc = ok(async (id) => {
 });
 
 // ---------- المستخدمون
+pageChecks.insertAdjacentHTML('beforeend', Object.entries(PAGE_NAMES).map(([k, n]) =>
+  `<label class="flex items-center gap-1"><input type="checkbox" name="pages" value="${k}" checked> ${n}</label>`).join(''));
 async function loadUsers() {
   const users = await api('./api/admin/users');
   usersList.innerHTML = users.map((u) => `
@@ -248,14 +265,24 @@ async function loadUsers() {
       <select onchange="setRole(${u.id}, this.value)" ${u.username === ME?.username ? 'disabled' : ''} class="border border-slate-300 rounded-lg px-2 py-1.5 bg-white text-xs">
         <option value="user" ${u.role === 'user' ? 'selected' : ''}>مستخدم</option><option value="admin" ${u.role === 'admin' ? 'selected' : ''}>أدمن</option>
       </select>
+      <div class="basis-full sm:basis-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-xs order-last sm:order-none">
+        ${u.role === 'admin' ? '<span class="text-slate-500">الأدمن يرى كل الصفحات</span>' : Object.entries(PAGE_NAMES).map(([k, n]) =>
+          `<label class="flex items-center gap-1"><input type="checkbox" ${u.pages.includes(k) ? 'checked' : ''} onchange="setPages(${u.id})" data-u="${u.id}" value="${k}"> ${n}</label>`).join('')}
+      </div>
       <button onclick="resetPw(${u.id}, '${esc(u.username)}')" class="text-xs px-2 py-1.5 rounded-lg border border-slate-300">تعيين كلمة مرور</button>
       ${u.username === ME?.username ? '' : `<button onclick="delUser(${u.id}, '${esc(u.username)}')" class="text-xs px-2 py-1.5 rounded-lg border border-rose-300 text-rose-700">حذف</button>`}
     </div>`).join('');
 }
 addUser.onsubmit = ok(async (e) => {
   e.preventDefault();
-  await send('./api/admin/users', 'POST', Object.fromEntries(new FormData(addUser)));
-  addUser.reset(); toast('تمت إضافة المستخدم'); loadUsers();
+  const fd = new FormData(addUser);
+  const body = Object.fromEntries(fd); body.pages = fd.getAll('pages');
+  await send('./api/admin/users', 'POST', body);
+  addUser.reset(); addUser.querySelectorAll('input[name=pages]').forEach((c) => c.checked = true); toast('تمت إضافة المستخدم'); loadUsers();
+});
+const setPages = ok(async (id) => {
+  const pages = [...document.querySelectorAll(`input[data-u="${id}"]:checked`)].map((i) => i.value);
+  await send(`./api/admin/users/${id}`, 'PUT', { pages }); toast('تم حفظ الصلاحيات');
 });
 const setRole = ok(async (id, role) => { await send(`./api/admin/users/${id}`, 'PUT', { role }); toast('تم تغيير الصلاحية'); loadUsers(); });
 const resetPw = ok(async (id, name) => {

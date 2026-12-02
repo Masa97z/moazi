@@ -16,24 +16,20 @@
 <div id="nav"></div>
 <main class="max-w-7xl mx-auto px-3 sm:px-4 py-4 space-y-4">
   <div class="flex flex-wrap items-center gap-2 justify-between">
-    <h1 class="text-xl sm:text-2xl font-extrabold">الإحصائيات التفصيلية</h1>
+    <h1 class="text-lg sm:text-2xl font-extrabold">الإحصائيات التفصيلية</h1>
     <button id="csvBtn" class="px-3 py-1.5 rounded-lg border border-gold-400 text-gold-700 hover:bg-gold-50 text-sm">⬇️ تصدير CSV</button>
   </div>
 
-  <section class="bg-white rounded-2xl border border-slate-200 p-3 space-y-3">
+  <section class="bg-white rounded-2xl border border-slate-200 p-2.5 sm:p-3 space-y-2 sm:space-y-3">
     <div id="periodBox"></div>
     <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 items-center text-sm">
       <select id="group" class="w-full sm:w-auto border border-slate-300 rounded-lg px-2 py-2 bg-white"><option value="">كل المجموعات</option></select>
       <select id="platform" class="w-full sm:w-auto border border-slate-300 rounded-lg px-2 py-2 bg-white"><option value="">كل المنصات</option></select>
-      <div class="col-span-2 sm:col-span-1 grid grid-cols-2 sm:inline-flex rounded-lg border border-slate-300 overflow-hidden sm:ms-auto">
-        <button data-g="day" class="gran px-3 py-2">يومي</button>
-        <button data-g="month" class="gran px-3 py-2 border-s border-slate-300">شهري</button>
-      </div>
     </div>
   </section>
 
   <p id="rangeLabel" class="text-sm text-slate-500"></p>
-  <section id="kpis" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3"></section>
+  <section id="kpis" class="grid grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3"></section>
 
   <section class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4">
     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -64,7 +60,7 @@
 <script>
 renderNav('./stats');
 const COLORS = { youtube: '#dc2626', facebook: '#2563eb', instagram: '#db2777', tiktok: '#111827', telegram: '#0ea5e9' };
-const S = { gran: localStorage.getItem('statsGran') || 'day', sort: 'posts', dir: -1, data: null };
+const S = { gran: 'day', sort: 'posts', dir: -1, data: null };
 const DAY = 86400000;
 
 platform.innerHTML += Object.entries(PLATFORMS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
@@ -72,7 +68,6 @@ api('./api/groups').then((g) => { group.innerHTML += g.groups.map((x) => `<optio
 
 const period = renderPeriodPicker(periodBox, () => load(), 'statsPeriod');
 load();
-document.querySelectorAll('.gran').forEach((b) => b.onclick = () => { S.gran = b.dataset.g; localStorage.setItem('statsGran', S.gran); load(); });
 [group, platform].forEach((el) => el.onchange = load);
 
 // قائمة الفترات (أيام أو أشهر) بين تاريخين، بتوقيت المتصفح
@@ -90,8 +85,9 @@ function buckets(from, to) {
 const bucketLabel = (b) => S.gran === 'month' ? monthName(b) : new Date(b + 'T00:00:00').toLocaleDateString('ar-IQ', { day: 'numeric', month: 'short' });
 
 async function load() {
-  document.querySelectorAll('.gran').forEach((b) => b.className = `gran px-3 py-2 ${b.dataset.g === 'month' ? 'border-s border-slate-300' : ''} ${b.dataset.g === S.gran ? 'bg-brand-600 text-white' : 'bg-white'}`);
   const r = period.range();
+  // يومي للفترات القصيرة (حتى شهرين)، وشهري للفترات الأطول أو "الكل"
+  S.gran = r?.from && (r.to || new Date()) - r.from <= 62 * DAY ? 'day' : 'month';
   const params = new URLSearchParams({ ...periodParams(r), granularity: S.gran, tz: -new Date().getTimezoneOffset() });
   if (group.value) params.set('group', group.value);
   if (platform.value) params.set('platform', platform.value);
@@ -117,8 +113,8 @@ function renderKpis(d) {
     ['📝 المنشورات', fmt(t.posts)], ['📅 معدل يومي', (t.posts / d.days).toFixed(1)], ['👁️ المشاهدات', fmt(t.views)],
     ['⚡ التفاعل', fmt(t.engagement)], ['👥 المتابعون', fmt(t.followers)], ['✅ صفحات نشطة', `${active} من ${d.accounts.length}`],
   ];
-  kpis.innerHTML = cards.map(([l, v]) => `<div class="bg-white rounded-2xl border border-slate-200 border-b-4 border-b-gold-400 p-3 sm:p-4">
-    <div class="text-xs text-slate-500">${l}</div><div class="text-xl sm:text-2xl font-extrabold mt-1 text-brand-700">${v}</div></div>`).join('');
+  kpis.innerHTML = cards.map(([l, v]) => `<div class="bg-white rounded-xl sm:rounded-2xl border border-slate-200 border-b-4 border-b-gold-400 p-2 sm:p-4 min-w-0">
+    <div class="text-[10px] sm:text-xs text-slate-500 truncate">${l}</div><div class="text-base sm:text-2xl font-extrabold mt-0.5 sm:mt-1 text-brand-700 truncate">${v}</div></div>`).join('');
 }
 
 function renderChart(d) {
@@ -205,7 +201,7 @@ function renderMatrix(d) {
   matrixUnit.textContent = S.gran === 'month' ? '(لكل شهر)' : '(لكل يوم)';
   const MAXC = 62;
   const cols = d.cols.slice(-MAXC);
-  matrixNote.textContent = d.cols.length > MAXC ? `يتم عرض آخر ${MAXC} ${S.gran === 'month' ? 'شهر' : 'يوم'} فقط، اختر "شهري" لفترة أطول أو صدّر CSV للتفاصيل الكاملة.` : '';
+  matrixNote.textContent = d.cols.length > MAXC ? `يتم عرض آخر ${MAXC} ${S.gran === 'month' ? 'شهر' : 'يوم'} فقط، صدّر CSV للتفاصيل الكاملة.` : '';
   const cell = {};
   for (const r of d.series) cell[`${r.account_id}|${r.b}`] = r.posts;
   const max = Math.max(1, ...Object.values(cell));

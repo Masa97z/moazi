@@ -53,8 +53,8 @@ async function renderNav(active) {
   ME = await api('./api/auth/me').catch(() => null);
   if (!ME) { location.href = './login'; return; }
   const isAdmin = ME.role === 'admin';
-  const links = [['./', 'المنشورات', '📰'], ['./stats', 'الإحصائيات', '📊'], ['./groups', 'المجموعات', '🗂️'], ['./accounts', 'الحسابات', '📋'],
-    ...(isAdmin ? [['./admin', 'الإدارة', '⚙️']] : [])];
+  const ALL = [['posts', './', 'المنشورات', '📰'], ['stats', './stats', 'الإحصائيات', '📊'], ['groups', './groups', 'المجموعات', '🗂️'], ['accounts', './accounts', 'الحسابات', '📋']];
+  const links = [...ALL.filter(([k]) => (ME.pages || []).includes(k)).map(([, h, t, i]) => [h, t, i]), ...(isAdmin ? [['./admin', 'الإدارة', '⚙️']] : [])];
   document.getElementById('nav').innerHTML = `
   <header class="bg-white/95 backdrop-blur border-b-2 border-gold-400 sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
@@ -76,13 +76,13 @@ async function renderNav(active) {
         </div>
       </div>
     </div>
+    <nav class="md:hidden grid border-t border-slate-100 bg-white" style="grid-template-columns:repeat(${links.length},minmax(0,1fr))">
+      ${links.map(([h, t, i]) => `<a href="${h}" class="flex flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] border-b-2 ${active === h ? 'text-brand-700 font-bold border-brand-600' : 'text-slate-500 border-transparent'}">
+        <span class="text-base leading-none ${active === h ? '' : 'grayscale opacity-70'}">${i}</span>${t}</a>`).join('')}
+    </nav>
     <div id="syncBar" class="hidden h-1 bg-gold-100"><div class="h-1 bg-gold-500 transition-all" style="width:0"></div></div>
   </header>
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t-2 border-gold-400 grid ${isAdmin ? 'grid-cols-5' : 'grid-cols-4'}" style="padding-bottom:env(safe-area-inset-bottom)">
-    ${links.map(([h, t, i]) => `<a href="${h}" class="flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] ${active === h ? 'text-brand-700 font-bold' : 'text-slate-500'}">
-      <span class="text-lg leading-none ${active === h ? '' : 'grayscale opacity-70'}">${i}</span>${t}</a>`).join('')}
-  </nav>`;
-  document.body.classList.add('pb-20', 'md:pb-0');
+`;
   document.getElementById('refreshBtn').onclick = () => startRefresh();
   const menu = document.getElementById('userMenu');
   document.getElementById('userBtn').onclick = (e) => { e.stopPropagation(); menu.classList.toggle('hidden'); };
@@ -130,7 +130,7 @@ function openPasswordModal(forced) {
 
 function toast(text) {
   const t = document.createElement('div');
-  t.className = 'fixed bottom-24 md:bottom-6 inset-x-0 mx-auto w-fit z-[70] bg-brand-700 text-white text-sm px-4 py-2 rounded-xl shadow-lg';
+  t.className = 'fixed bottom-6 inset-x-0 mx-auto w-fit z-[70] bg-brand-700 text-white text-sm px-4 py-2 rounded-xl shadow-lg';
   t.textContent = text;
   document.body.appendChild(t);
   setTimeout(() => t.remove(), 3000);
@@ -258,13 +258,22 @@ function renderPeriodPicker(el, onChange, storeKey = 'period') {
   const st = { key: saved.key || 'all', from: saved.from || '', to: saved.to || '' };
   const draw = () => {
     el.innerHTML = `
-      <div class="flex flex-wrap gap-1.5 text-xs sm:text-sm">
+      <select data-sel class="sm:hidden w-full border border-slate-300 rounded-lg px-2 py-2 text-sm bg-white">
+        ${PERIODS.map(([k, n]) => `<option value="${k}" ${st.key === k ? 'selected' : ''}>📅 ${n}</option>`).join('')}
+      </select>
+      <div class="hidden sm:flex flex-wrap gap-1.5 text-xs sm:text-sm">
         ${PERIODS.map(([k, n]) => `<button data-k="${k}" class="px-2.5 sm:px-3 py-1.5 rounded-full border whitespace-nowrap ${st.key === k ? 'bg-brand-600 text-white border-brand-600' : 'bg-white border-slate-300 hover:border-gold-400'}">${n}</button>`).join('')}
       </div>
       <div class="${st.key === 'custom' ? 'grid' : 'hidden'} grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 mt-2 text-sm">
         <label class="flex items-center gap-1 min-w-0">من <input type="date" data-f="from" value="${st.from}" class="min-w-0 w-full border border-slate-300 rounded-lg px-2 py-1.5"></label>
         <label class="flex items-center gap-1 min-w-0">إلى <input type="date" data-f="to" value="${st.to}" class="min-w-0 w-full border border-slate-300 rounded-lg px-2 py-1.5"></label>
       </div>`;
+    const pick = (k) => {
+      st.key = k;
+      if (st.key === 'custom' && !st.from) { st.from = ymd(addDays(new Date(), -29)); st.to = ymd(new Date()); }
+      save(); draw();
+    };
+    el.querySelector('select[data-sel]').onchange = (e) => pick(e.target.value);
     el.querySelectorAll('button[data-k]').forEach((b) => b.onclick = () => {
       st.key = b.dataset.k;
       if (st.key === 'custom' && !st.from) { st.from = ymd(addDays(new Date(), -29)); st.to = ymd(new Date()); }

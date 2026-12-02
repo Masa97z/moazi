@@ -18,6 +18,15 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 `);
 
+// صلاحيات الصفحات لكل مستخدم (الأدمن يرى كل شيء)
+export const PAGE_KEYS = ['posts', 'stats', 'groups', 'accounts'];
+if (!db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'pages')) db.exec('ALTER TABLE users ADD COLUMN pages TEXT');
+export function userPages(row) {
+  if (row.role === 'admin') return [...PAGE_KEYS];
+  if (!row.pages) return [...PAGE_KEYS]; // المستخدمون القدامى: كل الصفحات
+  try { return JSON.parse(row.pages).filter((k) => PAGE_KEYS.includes(k)); } catch { return [...PAGE_KEYS]; }
+}
+
 const SESSION_DAYS = 30;
 
 // تشفير كلمة المرور: scrypt مع salt عشوائي
@@ -72,9 +81,9 @@ export function parseCookies(req) {
 export function userFromRequest(req) {
   const token = parseCookies(req).alfadi_sid;
   if (!token) return null;
-  const row = db.prepare(`SELECT u.id, u.username, u.role, u.must_change, s.expires_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=?`).get(token);
+  const row = db.prepare(`SELECT u.id, u.username, u.role, u.must_change, u.pages, s.expires_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=?`).get(token);
   if (!row || new Date(row.expires_at) < new Date()) return null;
-  return { id: row.id, username: row.username, role: row.role, must_change: !!row.must_change, token };
+  return { id: row.id, username: row.username, role: row.role, must_change: !!row.must_change, pages: userPages(row), token };
 }
 
 export function sessionCookie(req, token, expires) {
