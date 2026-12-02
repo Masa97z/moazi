@@ -104,12 +104,25 @@ export function seed() {
        ON CONFLICT(platform,url) DO UPDATE SET group_id=excluded.group_id, handle=excluded.handle, note=excluded.note, name=COALESCE(accounts.name, excluded.name), active=1`
     : `INSERT INTO accounts(group_id,platform,handle,url,note,name) VALUES(?,?,?,?,?,?) ON CONFLICT(platform,url) DO NOTHING`);
   const maxSort = db.prepare('SELECT COALESCE(MAX(sort),0) m FROM groups').get().m;
+  // في وضع الدمج: مجموعة جديدة في الملف تأخذ حساباتها حتى لو كانت موجودة سابقاً في مجموعة أخرى،
+  // ونقل مجموعة بين مشاريع الملف يُطبَّق ما لم يضعها المدير في مشروع خاص به
+  const cfgProjects = new Set(Object.values(cfg.projects || {}));
+  const moveA = db.prepare('UPDATE accounts SET group_id=? WHERE platform=? AND url=?');
+  const setProj = db.prepare('UPDATE groups SET project=? WHERE slug=? AND project<>?');
   let added = 0;
   cfg.groups.forEach((g, i) => {
-    upG.run(g.slug, g.name, cfg.projects?.[g.project] || g.project || '', g.logo_url || '', full ? i : maxSort + i + 1);
+    const proj = cfg.projects?.[g.project] || g.project || '';
+    const isNew = !getG.get(g.slug);
+    upG.run(g.slug, g.name, proj, g.logo_url || '', full ? i : maxSort + i + 1);
     const gid = getG.get(g.slug).id;
+    if (!full && !isNew) {
+      const cur = db.prepare('SELECT project FROM groups WHERE id=?').get(gid).project;
+      if (cfgProjects.has(cur)) setProj.run(proj, g.slug, proj);
+    }
     for (const a of g.accounts) {
-      added += Number(upA.run(gid, a.platform, parseHandle(a.platform, a.url), a.url, a.note || null, a.name || null).changes);
+      const ch = Number(upA.run(gid, a.platform, parseHandle(a.platform, a.url), a.url, a.note || null, a.name || null).changes);
+      added += ch;
+      if (!full && isNew && !ch) moveA.run(gid, a.platform, a.url);
     }
   });
   kv.set('seeded', '1');

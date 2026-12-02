@@ -2,7 +2,10 @@
   "projects": {
     "main": "المشروع الأول",
     "basra": "مشروع قنوات اليوتيوب وصفحاتها الموازية (فريق البصرة)",
-    "written": "الإعلام الكتبي"
+    "written": "الإعلام الكتبي",
+    "haqiqa": "مشروع منبر الحقيقة",
+    "baghdad": "فريق بغداد",
+    "kalima": "موقع كلمة"
   },
   "groups": [
     {
@@ -70,6 +73,10 @@
         {
           "platform": "facebook",
           "url": "https://www.facebook.com/ShiaPlus.iq"
+        },
+        {
+          "platform": "instagram",
+          "url": "https://www.instagram.com/shiaplus.iq"
         }
       ]
     },
@@ -143,7 +150,7 @@
     },
     {
       "slug": "irth-a8",
-      "name": "استفتاءات السيد السيستاني (irth.a8)",
+      "name": "إرث (irth.a8)",
       "project": "main",
       "logo_url": "",
       "accounts": [
@@ -158,10 +165,6 @@
         {
           "platform": "tiktok",
           "url": "https://www.tiktok.com/@irth.a8"
-        },
-        {
-          "platform": "facebook",
-          "url": "https://www.facebook.com/profile.php?id=61574157748370"
         }
       ]
     },
@@ -186,6 +189,18 @@
         {
           "platform": "youtube",
           "url": "https://www.youtube.com/@p2hhh"
+        }
+      ]
+    },
+    {
+      "slug": "qadam-sidq",
+      "name": "قدم صدق مع الحسين",
+      "project": "main",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/profile.php?id=61574157748370"
         }
       ]
     },
@@ -267,6 +282,34 @@
           "platform": "tiktok",
           "url": "https://www.tiktok.com/@.ai2681",
           "note": "الرابط الأصلي كان مقطوعاً، تأكد من المعرّف"
+        },
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/share/193qhqsshK"
+        }
+      ]
+    },
+    {
+      "slug": "video-shia",
+      "name": "شيعة فيديو",
+      "project": "basra",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "tiktok",
+          "url": "https://www.tiktok.com/@video_shia"
+        },
+        {
+          "platform": "instagram",
+          "url": "https://www.instagram.com/video_shia"
+        },
+        {
+          "platform": "youtube",
+          "url": "https://www.youtube.com/@video_shia"
+        },
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/share/1Q782MrxnP"
         }
       ]
     },
@@ -335,51 +378,6 @@
           "platform": "instagram",
           "url": "https://www.instagram.com/hussein_zairdham",
           "name": "حسين علي عبد عبد الزهرة"
-        }
-      ]
-    },
-    {
-      "slug": "menberalhaqiqa",
-      "name": "منبر الحقيقة",
-      "project": "written",
-      "logo_url": "",
-      "accounts": [
-        {
-          "platform": "facebook",
-          "url": "https://www.facebook.com/share/1e7ZojLdLR"
-        },
-        {
-          "platform": "telegram",
-          "url": "https://t.me/menberalhaqiqa"
-        },
-        {
-          "platform": "instagram",
-          "url": "https://www.instagram.com/menberalhaqiqa"
-        },
-        {
-          "platform": "tiktok",
-          "url": "https://www.tiktok.com/@menberalhaqiqa"
-        }
-      ]
-    },
-    {
-      "slug": "najaf-news",
-      "name": "النجف نيوز",
-      "project": "written",
-      "logo_url": "",
-      "accounts": [
-        {
-          "platform": "facebook",
-          "url": "https://www.facebook.com/share/1E8REjVi3z"
-        },
-        {
-          "platform": "instagram",
-          "url": "https://www.instagram.com/najif.news"
-        },
-        {
-          "platform": "tiktok",
-          "url": "https://www.tiktok.com/@abkahm1987",
-          "note": "تيك توك (ابن المرجعية)"
         }
       ]
     },
@@ -500,6 +498,177 @@
         {
           "platform": "facebook",
           "url": "https://www.facebook.com/profile.php?id=61592241099938"
+        }
+      ]
+    },
+    {
+      "slug": "menberalhaqiqa",
+      "name": "منبر الحقيقة",
+      "project": "haqiqa",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/share/1e7ZojLdLR"
+        },
+        {
+          "platform": "telegram",
+          "url": "https://t.me/menberalhaqiqa"
+        },
+        {
+          "platform": "instagram",
+          "url": "https://www.instagram.com/menberalhaqiqa"
+        },
+        {
+          "platform": "tiktok",
+          "url": "https://www.tiktok.com/@menberalhaqiqa"
+        }
+      ]
+    },
+    {
+      "slug": "najaf-news",
+      "name": "النجف نيوز",
+      "project": "haqiqa",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/share/1E8REjVi3z"
+        },
+        {
+          "platform": "instagram",
+          "url": "https://www.instagram.com/najif.news"
+        },
+        {
+          "platform": "tiktok",
+          "url": "https://www.tiktok.com/@abkahm1987",
+          "note": "تيك توك (ابن المرجعية)"
+        }
+      ]
+    },
+    {
+      "slug": "shams-almarjaea",
+      "name": "شمس المرجعية",
+      "project": "haqiqa",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/share/1D1snn5Qvf"
+        },
+        {
+          "platform": "instagram",
+          "url": "https://www.instagram.com/shams.almarjaea"
+        },
+        {
+          "platform": "tiktok",
+          "url": "https://www.tiktok.com/@shams_almarjaea2"
+        }
+      ]
+    },
+    {
+      "slug": "bint-almarjaia",
+      "name": "بنت المرجعية",
+      "project": "haqiqa",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/share/1EEv3SYMk6"
+        },
+        {
+          "platform": "instagram",
+          "url": "https://www.instagram.com/bint_almarjaia"
+        },
+        {
+          "platform": "tiktok",
+          "url": "https://www.tiktok.com/@hananmohammed_30"
+        }
+      ]
+    },
+    {
+      "slug": "basaer-almarjaia",
+      "name": "بصائر المرجعية",
+      "project": "haqiqa",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/share/1A6QUo6W8i"
+        },
+        {
+          "platform": "tiktok",
+          "url": "https://www.tiktok.com/@mkopmkp2"
+        }
+      ]
+    },
+    {
+      "slug": "tadhkira",
+      "name": "تذكرة",
+      "project": "haqiqa",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/share/1KndTJ6eWS"
+        },
+        {
+          "platform": "tiktok",
+          "url": "https://www.tiktok.com/@ta20____04",
+          "note": "تيك توك (روح وريحان)"
+        }
+      ]
+    },
+    {
+      "slug": "bsamer",
+      "name": "بسامير",
+      "project": "haqiqa",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/share/1G9jzB6QAF"
+        },
+        {
+          "platform": "instagram",
+          "url": "https://www.instagram.com/bsamer_1"
+        }
+      ]
+    },
+    {
+      "slug": "mahdaoui",
+      "name": "الطبيب المهدوي (وسام خوين)",
+      "project": "baghdad",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "instagram",
+          "url": "https://www.instagram.com/wissamkhoen"
+        },
+        {
+          "platform": "youtube",
+          "url": "https://www.youtube.com/@user-Mahdaoui"
+        },
+        {
+          "platform": "tiktok",
+          "url": "https://www.tiktok.com/@wissamkhoen"
+        },
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/share/1EGn1HehcT"
+        }
+      ]
+    },
+    {
+      "slug": "kalima",
+      "name": "موقع كلمة",
+      "project": "kalima",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/share/1FWjaaBzHk",
+          "note": "الموقع: kalimaiq.com"
         }
       ]
     }
