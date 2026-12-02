@@ -176,7 +176,7 @@ const ADMIN = {
   // المجموعات
   'GET /api/admin/groups': () => {
     const groups = db.prepare('SELECT * FROM groups ORDER BY sort, id').all();
-    const accs = db.prepare('SELECT id, group_id, platform, handle, url, active, note, last_error, followers FROM accounts ORDER BY id').all();
+    const accs = db.prepare('SELECT id, group_id, platform, handle, url, name, active, note, last_error, followers FROM accounts ORDER BY id').all();
     return groups.map((g) => ({ ...g, accounts: accs.filter((a) => a.group_id === g.id) }));
   },
   'POST /api/admin/groups': (q, { body }) => {

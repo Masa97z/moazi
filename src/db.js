@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -80,23 +81,39 @@ export const kv = {
 };
 
 // تحميل ملف المجموعات (seed) إلى قاعدة البيانات
+// ملف groups.json:
+//  - أول تشغيل: يملأ قاعدة البيانات بالكامل
+//  - بعد ذلك: عند تعديل الملف تُضاف المجموعات والصفحات الجديدة فقط، ولا يُغيَّر أو يُحذف ما عدّله الأدمن
+//  - RESEED_FROM_CONFIG=1 يفرض المزامنة الكاملة من الملف
 export function seed() {
-  // ملف groups.json يُستخدم فقط عند أول تشغيل، بعدها تتم إدارة الصفحات من صفحة الإدارة
-  if (kv.get('seeded') === '1' && process.env.RESEED_FROM_CONFIG !== '1') return 0;
-  const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'groups.json'), 'utf8'));
-  const upG = db.prepare(`INSERT INTO groups(slug,name,project,logo_url,sort) VALUES(?,?,?,?,?)
-    ON CONFLICT(slug) DO UPDATE SET name=excluded.name, project=excluded.project,
-    logo_url=COALESCE(NULLIF(excluded.logo_url,''), groups.logo_url), sort=excluded.sort`);
+  const raw = fs.readFileSync(path.join(ROOT, 'config', 'groups.json'), 'utf8');
+  const hash = crypto.createHash('sha1').update(raw).digest('hex');
+  const first = kv.get('seeded') !== '1';
+  const force = process.env.RESEED_FROM_CONFIG === '1';
+  if (!first && !force && kv.get('config_hash') === hash) return 0;
+  const cfg = JSON.parse(raw);
+  const full = first || force;
+  const upG = db.prepare(full
+    ? `INSERT INTO groups(slug,name,project,logo_url,sort) VALUES(?,?,?,?,?)
+       ON CONFLICT(slug) DO UPDATE SET name=excluded.name, project=excluded.project,
+       logo_url=COALESCE(NULLIF(excluded.logo_url,''), groups.logo_url), sort=excluded.sort`
+    : `INSERT INTO groups(slug,name,project,logo_url,sort) VALUES(?,?,?,?,?) ON CONFLICT(slug) DO NOTHING`);
   const getG = db.prepare('SELECT id FROM groups WHERE slug=?');
-  const upA = db.prepare(`INSERT INTO accounts(group_id,platform,handle,url,note) VALUES(?,?,?,?,?)
-    ON CONFLICT(platform,url) DO UPDATE SET group_id=excluded.group_id, handle=excluded.handle, note=excluded.note, active=1`);
+  const upA = db.prepare(full
+    ? `INSERT INTO accounts(group_id,platform,handle,url,note,name) VALUES(?,?,?,?,?,?)
+       ON CONFLICT(platform,url) DO UPDATE SET group_id=excluded.group_id, handle=excluded.handle, note=excluded.note, name=COALESCE(accounts.name, excluded.name), active=1`
+    : `INSERT INTO accounts(group_id,platform,handle,url,note,name) VALUES(?,?,?,?,?,?) ON CONFLICT(platform,url) DO NOTHING`);
+  const maxSort = db.prepare('SELECT COALESCE(MAX(sort),0) m FROM groups').get().m;
+  let added = 0;
   cfg.groups.forEach((g, i) => {
-    upG.run(g.slug, g.name, cfg.projects?.[g.project] || g.project || '', g.logo_url || '', i);
+    upG.run(g.slug, g.name, cfg.projects?.[g.project] || g.project || '', g.logo_url || '', full ? i : maxSort + i + 1);
     const gid = getG.get(g.slug).id;
     for (const a of g.accounts) {
-      upA.run(gid, a.platform, parseHandle(a.platform, a.url), a.url, a.note || null);
+      added += Number(upA.run(gid, a.platform, parseHandle(a.platform, a.url), a.url, a.note || null, a.name || null).changes);
     }
   });
   kv.set('seeded', '1');
-  return cfg.groups.length;
+  kv.set('config_hash', hash);
+  if (!full && added) console.log(`📥 أُضيفت ${added} صفحة جديدة من config/groups.json`);
+  return added;
 }

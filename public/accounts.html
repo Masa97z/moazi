@@ -31,7 +31,7 @@ function render() {
       ${a.avatar_url ? `<img src="${esc(a.avatar_url)}" class="w-10 h-10 rounded-full object-cover bg-slate-100 shrink-0" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{innerHTML:badge('${a.platform}','w-10 h-10 text-xs')}))">` : badge(a.platform, 'w-10 h-10 text-xs')}
       <div class="min-w-0 flex-1 text-sm">
         <div class="flex items-center gap-1.5 min-w-0">${badge(a.platform, 'w-4 h-4 text-[8px]')}
-          <a href="${esc(a.url)}" target="_blank" rel="noopener" class="font-bold truncate hover:text-brand-700" dir="ltr">@${esc(a.handle || '?')}</a></div>
+          <a href="${esc(a.url)}" target="_blank" rel="noopener" class="font-bold truncate hover:text-brand-700" dir="ltr">${esc(accLabel(a))}</a></div>
         <div class="text-xs text-slate-500 truncate">${esc(a.group_name)}</div>
       </div>
       <div class="text-left shrink-0 text-xs">

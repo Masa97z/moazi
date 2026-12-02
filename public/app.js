@@ -46,6 +46,8 @@ const api = async (path, opts) => {
 };
 const send = (path, method, body) => api(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
 let ME = null;
+// اسم العرض للحساب: @المعرف، أو الاسم (لروابط المشاركة التي لا تحتوي معرفاً)
+const accLabel = (a) => (a.handle && !/^\d{8,}$/.test(a.handle) ? '@' + a.handle : a.name || (a.handle ? 'id ' + a.handle : 'صفحة (رابط مشاركة)'));
 
 const monthName = (m) => new Date(m + '-01T00:00:00Z').toLocaleDateString('ar-IQ', { year: 'numeric', month: 'long', timeZone: 'UTC' });
 

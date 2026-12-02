@@ -1,7 +1,8 @@
 {
   "projects": {
     "main": "المشروع الأول",
-    "basra": "مشروع قنوات اليوتيوب وصفحاتها الموازية (فريق البصرة)"
+    "basra": "مشروع قنوات اليوتيوب وصفحاتها الموازية (فريق البصرة)",
+    "written": "الإعلام الكتبي"
   },
   "groups": [
     {
@@ -266,6 +267,239 @@
           "platform": "tiktok",
           "url": "https://www.tiktok.com/@.ai2681",
           "note": "الرابط الأصلي كان مقطوعاً، تأكد من المعرّف"
+        }
+      ]
+    },
+    {
+      "slug": "bloggers",
+      "name": "المدونين",
+      "project": "written",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/share/1EBUP9wYHM",
+          "name": "أحمد صالح مهدي هاشم آل حيدر"
+        },
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/qasm.ala.ajyby.310902",
+          "name": "قاسم لايج مشكور جبار الأعاجيبي"
+        },
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/mrtjy.aldjyly",
+          "name": "مرتجى محمد عمران عبد الرضا"
+        },
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/share/1CE5Y6Hjvc",
+          "name": "أياد طالب عبود التميمي"
+        },
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/share/1ekqzGi4kY",
+          "name": "قصي مكصد موسى عمران"
+        },
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/share/1DyB3kBzgf",
+          "name": "علي شهيد جاسم الخفاجي"
+        },
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/share/1DkeHt6dbC",
+          "name": "ياسين سعدون عطيه ذياب"
+        },
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/share/19GeDX24TZ",
+          "name": "نصير حسن كاظم شنتة آل شبّر"
+        },
+        {
+          "platform": "instagram",
+          "url": "https://www.instagram.com/alialaa.k",
+          "name": "علي علاء الدين كاظم جعفر"
+        },
+        {
+          "platform": "instagram",
+          "url": "https://www.instagram.com/karrarbakkan",
+          "name": "كرار ماجد مانع عبد الحسن"
+        },
+        {
+          "platform": "instagram",
+          "url": "https://www.instagram.com/yousuf_mayali",
+          "name": "يوسف حيدر ضياء شاكر"
+        },
+        {
+          "platform": "instagram",
+          "url": "https://www.instagram.com/hussein_zairdham",
+          "name": "حسين علي عبد عبد الزهرة"
+        }
+      ]
+    },
+    {
+      "slug": "menberalhaqiqa",
+      "name": "منبر الحقيقة",
+      "project": "written",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/share/1e7ZojLdLR"
+        },
+        {
+          "platform": "telegram",
+          "url": "https://t.me/menberalhaqiqa"
+        },
+        {
+          "platform": "instagram",
+          "url": "https://www.instagram.com/menberalhaqiqa"
+        },
+        {
+          "platform": "tiktok",
+          "url": "https://www.tiktok.com/@menberalhaqiqa"
+        }
+      ]
+    },
+    {
+      "slug": "najaf-news",
+      "name": "النجف نيوز",
+      "project": "written",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/share/1E8REjVi3z"
+        },
+        {
+          "platform": "instagram",
+          "url": "https://www.instagram.com/najif.news"
+        },
+        {
+          "platform": "tiktok",
+          "url": "https://www.tiktok.com/@abkahm1987",
+          "note": "تيك توك (ابن المرجعية)"
+        }
+      ]
+    },
+    {
+      "slug": "sami-afandi",
+      "name": "سامي افندي",
+      "project": "written",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/profile.php?id=61584038822419"
+        }
+      ]
+    },
+    {
+      "slug": "scholars-heritage",
+      "name": "تراث العلماء",
+      "project": "written",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/scholars.heritage"
+        }
+      ]
+    },
+    {
+      "slug": "khaimat-alshia",
+      "name": "خيمة الشيعة",
+      "project": "written",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/profile.php?id=61592818656940"
+        }
+      ]
+    },
+    {
+      "slug": "warathat-alanbiya",
+      "name": "ورثة الأنبياء",
+      "project": "written",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/profile.php?id=61583961210854"
+        }
+      ]
+    },
+    {
+      "slug": "sakanat",
+      "name": "سكنات",
+      "project": "written",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/share/1JZzsarxM8"
+        }
+      ]
+    },
+    {
+      "slug": "abjad-shiai",
+      "name": "أبجد شيعي",
+      "project": "written",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/abjad.shaiy"
+        }
+      ]
+    },
+    {
+      "slug": "orators-iq",
+      "name": "خطباء العراق",
+      "project": "written",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/oratorsiq"
+        }
+      ]
+    },
+    {
+      "slug": "nabd-iraq",
+      "name": "شبكة نبض العراق الإخبارية",
+      "project": "written",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/profile.php?id=61577545621218"
+        }
+      ]
+    },
+    {
+      "slug": "min-alnajaf",
+      "name": "من النجف الأشرف",
+      "project": "written",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/profile.php?id=61585518931842"
+        }
+      ]
+    },
+    {
+      "slug": "iraq-docs",
+      "name": "العراق وثائقي",
+      "project": "written",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/profile.php?id=61592241099938"
         }
       ]
     }

@@ -127,7 +127,7 @@ function renderTable() {
       ${COLS.map(([k, n]) => `<th data-k="${k}" class="px-2 py-2 text-start cursor-pointer select-none hover:text-brand-700 ${S.sort === k ? 'text-brand-700' : ''}">${n}${S.sort === k ? (S.dir < 0 ? ' ▼' : ' ▲') : ''}</th>`).join('')}
     </tr></thead><tbody class="divide-y divide-slate-100">
     ${rows.map((a) => `<tr class="hover:bg-brand-50/50">
-      <td class="px-2 py-2"><a href="./?group=${a.group_slug}" class="flex items-center gap-2 font-bold hover:text-brand-700">${badge(a.platform, 'w-5 h-5 text-[9px]')}<span dir="ltr">@${esc(a.handle || '')}</span>${a.last_error ? '<span title="' + esc(a.last_error) + '">⚠️</span>' : ''}</a></td>
+      <td class="px-2 py-2"><a href="./?group=${a.group_slug}" class="flex items-center gap-2 font-bold hover:text-brand-700">${badge(a.platform, 'w-5 h-5 text-[9px]')}<span dir="ltr">${esc(accLabel(a))}</span>${a.last_error ? '<span title="' + esc(a.last_error) + '">⚠️</span>' : ''}</a></td>
       <td class="px-2 py-2 text-slate-600">${esc(a.group_name)}</td>
       <td class="px-2 py-2">${fmt(a.followers)}</td>
       <td class="px-2 py-2 font-bold text-brand-700">${fmt(a.posts)}</td>
@@ -148,7 +148,7 @@ function renderTable() {
       <div class="flex items-center gap-2 min-w-0">
         ${badge(a.platform)}
         <div class="min-w-0 flex-1">
-          <a href="./?group=${a.group_slug}" class="block font-bold truncate" dir="ltr" style="text-align:right">@${esc(a.handle || '')}</a>
+          <a href="./?group=${a.group_slug}" class="block font-bold truncate" dir="ltr" style="text-align:right">${esc(accLabel(a))}</a>
           <div class="text-xs text-slate-500 truncate">${esc(a.group_name)}</div>
         </div>
         ${a.last_error ? '<span title="' + esc(a.last_error) + '">⚠️</span>' : ''}
@@ -179,7 +179,7 @@ function renderMatrix(d) {
       ${cols.map((b) => `<th class="px-1 py-1 font-normal">${bucketLabel(b)}</th>`).join('')}
     </tr></thead><tbody>
     ${d.accounts.map((a) => `<tr class="border-t border-slate-100">
-      <td class="sticky right-0 bg-white px-2 py-1 z-10 shadow-[-4px_0_6px_-4px_rgba(0,0,0,.15)]"><span class="flex items-center gap-1.5">${badge(a.platform, 'w-4 h-4 text-[8px]')}<span dir="ltr" class="truncate max-w-[110px] sm:max-w-none">@${esc(a.handle || '')}</span></span></td>
+      <td class="sticky right-0 bg-white px-2 py-1 z-10 shadow-[-4px_0_6px_-4px_rgba(0,0,0,.15)]"><span class="flex items-center gap-1.5">${badge(a.platform, 'w-4 h-4 text-[8px]')}<span dir="ltr" class="truncate max-w-[110px] sm:max-w-none">${esc(accLabel(a))}</span></span></td>
       <td class="px-2 py-1 text-center font-bold text-brand-700">${a.posts}</td>
       ${cols.map((b) => { const n = cell[`${a.id}|${b}`] || 0; return `<td class="text-center min-w-[30px] px-1 py-1 rounded" style="${shade(n)}">${n || '·'}</td>`; }).join('')}
     </tr>`).join('')}</tbody>`;

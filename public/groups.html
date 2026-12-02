@@ -63,7 +63,7 @@ function card(g) {
       ${g.accounts.map((a) => `
         <li class="flex items-center gap-2 py-2">
           ${badge(a.platform)}
-          <a href="${esc(a.url)}" target="_blank" rel="noopener" class="truncate flex-1 hover:text-brand-700" dir="ltr" style="text-align:right">@${esc(a.handle || a.name || '')}</a>
+          <a href="${esc(a.url)}" target="_blank" rel="noopener" class="truncate flex-1 hover:text-brand-700" dir="ltr" style="text-align:right">${esc(accLabel(a))}</a>
           ${a.last_error ? `<span title="${esc(a.last_error)}" class="text-rose-500 text-xs cursor-help">⚠️ خطأ</span>` : ''}
           <span class="text-xs text-slate-500 whitespace-nowrap">${fmt(a.followers)} متابع</span>
           <span class="text-xs text-slate-400 whitespace-nowrap">${fmt(byP[a.platform]?.posts || 0)} منشور</span>
