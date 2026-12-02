@@ -126,3 +126,26 @@ export async function fetchInstagram(account, { limit = 25 } = {}) {
     })),
   };
 }
+
+// ===== التعليقات =====
+export async function facebookComments(post, account, limit = 50) {
+  const m = await loadMeta();
+  const page = m.pages.get(String(account.external_id)) || m.pages.get(String(account.handle || '').toLowerCase());
+  const token = page?.token || process.env.META_ACCESS_TOKEN;
+  const r = await getJSON(`${base()}/${post.external_id}/comments?fields=id,message,created_time,like_count,comment_count,from{name,picture}&order=reverse_chronological&limit=${limit}&access_token=${token}`);
+  return (r.data || []).map((c) => ({
+    external_id: c.id, author: c.from?.name || 'مستخدم فيسبوك', avatar: c.from?.picture?.data?.url || null,
+    text: c.message || '', likes: num(c.like_count), replies: num(c.comment_count), published_at: c.created_time,
+  }));
+}
+
+export async function instagramComments(post, account, limit = 50) {
+  const m = await loadMeta();
+  const own = m.igIds.find((i) => i.username?.toLowerCase() === String(account.handle || '').toLowerCase());
+  if (!own) throw new Error('(#10) permission: Meta تسمح بقراءة تعليقات انستغرام لحساباتك المربوطة فقط');
+  const r = await getJSON(`${base()}/${post.external_id}/comments?fields=id,text,timestamp,like_count,username,replies.limit(0).summary(true)&limit=${limit}&access_token=${own.token}`);
+  return (r.data || []).map((c) => ({
+    external_id: c.id, author: c.username || 'مستخدم انستغرام', avatar: null,
+    text: c.text || '', likes: num(c.like_count), replies: num(c.replies?.summary?.total_count), published_at: c.timestamp,
+  }));
+}

@@ -44,5 +44,36 @@
       ],
       "maxResults": 12
     }
+  },
+  "comments": {
+    "tiktok": {
+      "actor": "clockworks~tiktok-comments-scraper",
+      "input": {
+        "postURLs": [
+          "{url}"
+        ],
+        "commentsPerPost": 40
+      }
+    },
+    "instagram": {
+      "actor": "apify~instagram-comment-scraper",
+      "input": {
+        "directUrls": [
+          "{url}"
+        ],
+        "resultsLimit": 40
+      }
+    },
+    "facebook": {
+      "actor": "apify~facebook-comments-scraper",
+      "input": {
+        "startUrls": [
+          {
+            "url": "{url}"
+          }
+        ],
+        "resultsLimit": 40
+      }
+    }
   }
 }

@@ -201,6 +201,7 @@ function openPlayer(p) {
         <div class="flex items-center gap-2 px-3 py-2 border-b-2 border-gold-400">
           <span id="pmBadge"></span>
           <div id="pmTitle" class="font-bold text-sm truncate flex-1"></div>
+          <button id="pmComments" class="text-xs px-2 py-1 rounded-lg bg-brand-50 text-brand-700 whitespace-nowrap">💬 التعليقات</button>
           <a id="pmOpen" target="_blank" rel="noopener" class="text-xs text-brand-700 hover:underline whitespace-nowrap"><span class="hidden sm:inline">فتح في المنصة الأصلية </span>↗</a>
           <button id="pmClose" class="w-8 h-8 rounded-full hover:bg-slate-100 text-xl leading-none" aria-label="إغلاق">×</button>
         </div>
@@ -218,6 +219,8 @@ function openPlayer(p) {
   document.getElementById('pmBadge').innerHTML = badge(p.platform);
   document.getElementById('pmTitle').textContent = (p.text || '').split('\n')[0] || p.account_name || '';
   document.getElementById('pmOpen').href = p.url;
+  document.getElementById('pmComments').classList.toggle('hidden', p.platform === 'telegram' || !p.id);
+  document.getElementById('pmComments').onclick = () => openComments(p);
   document.getElementById('pmBody').innerHTML = `<div class="relative w-full" style="${vertical ? 'height:min(78vh,740px)' : 'aspect-ratio:16/9'}">
     <iframe src="${esc(src)}" class="absolute inset-0 w-full h-full bg-white" allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
   m.classList.remove('hidden');
@@ -286,4 +289,56 @@ function renderPeriodPicker(el, onChange, storeKey = 'period') {
   const save = () => { localStorage.setItem(storeKey, JSON.stringify(st)); onChange(periodRange(st.key, st.from, st.to), st); };
   draw();
   return { range: () => periodRange(st.key, st.from, st.to), state: st };
+}
+
+// ===== التعليقات =====
+async function openComments(p, refresh = false) {
+  let m = document.getElementById('cmModal');
+  if (!m) {
+    document.body.insertAdjacentHTML('beforeend', `
+    <div id="cmModal" class="fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center sm:p-6">
+      <div class="bg-white w-full sm:max-w-xl rounded-t-2xl sm:rounded-2xl flex flex-col max-h-[85vh] shadow-2xl">
+        <div class="flex items-center gap-2 px-4 py-3 border-b-2 border-gold-400">
+          <span id="cmBadge"></span>
+          <div class="min-w-0 flex-1"><div class="font-bold">💬 التعليقات</div><div id="cmTitle" class="text-xs text-slate-500 truncate"></div></div>
+          <button id="cmRefresh" class="text-xs px-2 py-1 rounded-lg border border-slate-300" title="جلب التعليقات من جديد">🔄</button>
+          <button id="cmClose" class="w-8 h-8 rounded-full hover:bg-slate-100 text-xl leading-none" aria-label="إغلاق">×</button>
+        </div>
+        <div id="cmBody" class="overflow-y-auto p-3 space-y-2"></div>
+      </div>
+    </div>`);
+    m = document.getElementById('cmModal');
+    const close = () => { m.classList.add('hidden'); document.body.style.overflow = ''; };
+    m.addEventListener('click', (e) => { if (e.target === m) close(); });
+    document.getElementById('cmClose').onclick = close;
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  }
+  document.getElementById('cmBadge').innerHTML = badge(p.platform);
+  document.getElementById('cmTitle').textContent = (p.text || '').split('\n')[0] || p.account_name || '';
+  document.getElementById('cmRefresh').onclick = () => openComments(p, true);
+  const body = document.getElementById('cmBody');
+  body.innerHTML = '<div class="text-center text-slate-500 py-10">⏳ جارٍ جلب التعليقات…</div>';
+  m.classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  try {
+    const r = await api(`./api/posts/${p.id}/comments${refresh ? '?refresh=1' : ''}`);
+    if (!r.comments.length) {
+      body.innerHTML = `<div class="text-center py-10 text-sm ${r.error ? 'text-amber-700' : 'text-slate-500'}">${r.error ? '⚠️ تعذر جلب التعليقات: ' + esc(r.error) : 'لا توجد تعليقات'}</div>
+        <div class="text-center"><a href="${esc(p.url)}" target="_blank" rel="noopener" class="text-sm text-brand-700 underline">فتح المنشور في المنصة الأصلية ↗</a></div>`;
+      return;
+    }
+    body.innerHTML = `<div class="text-xs text-slate-500 px-1">${r.total > r.comments.length ? 'أهم ' + r.comments.length + ' من ' + fmt(r.total) : r.comments.length} تعليق · آخر تحديث ${timeAgo(r.fetched_at)}</div>` +
+      r.comments.map((c) => `
+      <div class="flex gap-2.5 p-2 rounded-xl hover:bg-slate-50">
+        ${c.avatar ? `<img src="${esc(c.avatar)}" class="w-8 h-8 rounded-full object-cover bg-slate-100 shrink-0" referrerpolicy="no-referrer" loading="lazy" onerror="this.style.visibility='hidden'">`
+          : `<span class="w-8 h-8 rounded-full bg-gold-100 text-gold-700 flex items-center justify-center text-sm font-bold shrink-0">${esc((c.author || '?').trim()[0] || '?')}</span>`}
+        <div class="min-w-0 flex-1">
+          <div class="flex items-baseline gap-2"><span class="font-bold text-sm truncate">${esc(c.author)}</span><span class="text-[11px] text-slate-400 whitespace-nowrap">${timeAgo(c.published_at)}</span></div>
+          <div class="text-sm leading-6 whitespace-pre-line break-words">${esc(c.text)}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">${c.likes ? '❤️ ' + fmt(c.likes) : ''}${c.replies ? ' · ↩️ ' + fmt(c.replies) + ' رد' : ''}</div>
+        </div>
+      </div>`).join('');
+  } catch (e) {
+    body.innerHTML = `<div class="text-center text-rose-600 py-10 text-sm">⚠️ ${esc(e.message)}</div>`;
+  }
 }

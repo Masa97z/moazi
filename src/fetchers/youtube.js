@@ -39,3 +39,14 @@ export async function fetchYouTube(account, { limit = 30 } = {}) {
     posts,
   };
 }
+
+export async function youtubeComments(post, limit = 50) {
+  const key = process.env.YOUTUBE_API_KEY;
+  if (!key) throw new Error('YOUTUBE_API_KEY غير موجود');
+  const r = await getJSON(`${API}/commentThreads?part=snippet&videoId=${encodeURIComponent(post.external_id)}&maxResults=${Math.min(limit, 100)}&order=relevance&textFormat=plainText&key=${key}`);
+  return (r.items || []).map((t) => {
+    const c = t.snippet.topLevelComment.snippet;
+    return { external_id: t.id, author: c.authorDisplayName, avatar: c.authorProfileImageUrl, text: c.textDisplay || c.textOriginal || '',
+      likes: num(c.likeCount), replies: num(t.snippet.totalReplyCount), published_at: c.publishedAt };
+  });
+}

@@ -84,7 +84,7 @@ function postCard(p) {
     </button>` : ''}
     <a href="${esc(p.url)}" target="_blank" rel="noopener" class="px-3 pt-2 text-sm leading-6 line-clamp-3 whitespace-pre-line flex-1">${esc(p.text) || '<span class="text-slate-400">بدون نص</span>'}</a>
     <footer class="flex flex-wrap gap-x-3 gap-y-1 px-3 py-2.5 mt-2 border-t border-slate-100 text-xs text-slate-600">
-      ${stat('👁️', p.views, 'مشاهدات')}${stat('❤️', p.likes, 'إعجابات')}${stat('💬', p.comments, 'تعليقات')}${stat('🔁', p.shares, 'مشاركات')}
+      ${stat('👁️', p.views, 'مشاهدات')}${stat('❤️', p.likes, 'إعجابات')}${p.platform !== 'telegram' ? `<button type="button" onclick="openComments(POSTS[${p.id}])" title="قراءة التعليقات" class="flex items-center gap-1 px-2 -my-0.5 py-0.5 rounded-full bg-brand-50 text-brand-700 hover:bg-brand-100 font-bold">💬 ${fmt(p.comments ?? 0)}</button>` : stat('💬', p.comments, 'تعليقات')}${stat('🔁', p.shares, 'مشاركات')}
       <span class="ms-auto font-bold text-brand-700" title="مجموع التفاعل">⚡ ${fmt(p.engagement)}</span>
     </footer>
   </article>`;

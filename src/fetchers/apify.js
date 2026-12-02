@@ -64,3 +64,26 @@ export async function fetchApify(account, { limit = 30 } = {}) {
   }
   return { source: `apify:${cfg.actor}`, profile, posts: posts.slice(0, limit) };
 }
+
+// تعليقات منشور عبر Apify (احتياط، يستهلك الرصيد لذلك يُستدعى فقط عند طلب المستخدم)
+export async function apifyComments(post, platform, limit = 50) {
+  const token = process.env.APIFY_TOKEN;
+  if (!token) throw new Error('APIFY_TOKEN غير موجود');
+  const cfg = JSON.parse(fs.readFileSync(CFG_PATH, 'utf8')).comments?.[platform];
+  if (!cfg) throw new Error(`لا يوجد إعداد Apify لتعليقات ${platform}`);
+  const input = fill(cfg.input, { url: post.url, handle: '' });
+  const items = await getJSON(`https://api.apify.com/v2/acts/${cfg.actor}/run-sync-get-dataset-items?token=${token}&timeout=200&clean=true`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input), timeout: 220000,
+  });
+  if (!Array.isArray(items)) throw new Error('استجابة Apify غير متوقعة');
+  if (items[0]?.error || items[0]?.errorDescription) throw new Error(`Apify: ${items[0].error || items[0].errorDescription}`);
+  return items.slice(0, limit).map((c, i) => ({
+    external_id: String(pick(c, 'id', 'cid', 'commentId', 'commentUrl') || `${post.external_id}-${i}`),
+    author: pick(c, 'ownerUsername', 'uniqueId', 'profileName', 'username', 'user.nickname', 'user.uniqueId', 'author', 'authorName') || 'مستخدم',
+    avatar: pick(c, 'ownerProfilePicUrl', 'avatarThumbnail', 'profilePicture', 'user.avatarThumbnail', 'profilePic'),
+    text: pick(c, 'text', 'comment', 'message', 'content') || '',
+    likes: num(pick(c, 'likesCount', 'diggCount', 'likes', 'likeCount')),
+    replies: num(pick(c, 'repliesCount', 'replyCommentTotal', 'commentsCount', 'replyCount')),
+    published_at: toISO(pick(c, 'timestamp', 'createTimeISO', 'createTime', 'date', 'created_time', 'publishedAt')),
+  })).filter((c) => c.text);
+}

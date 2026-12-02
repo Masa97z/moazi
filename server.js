@@ -11,6 +11,7 @@ const { metaStatus } = await import('./src/fetchers/meta.js');
 const { friendly } = await import('./src/errors.js');
 const auth = await import('./src/auth.js');
 const { parseHandle } = await import('./src/util.js');
+const { getComments } = await import('./src/comments.js');
 
 seed();
 auth.ensureAdmin();
@@ -55,6 +56,8 @@ const api = {
     const total = db.prepare(`SELECT COUNT(*) n FROM posts p JOIN accounts a ON a.id=p.account_id JOIN groups g ON g.id=a.group_id WHERE ${where.join(' AND ')}`).get(...args).n;
     return { total, rows };
   },
+
+  'GET /api/posts/:id/comments': (q, { params }) => getComments(params.id, { refresh: q.refresh === '1' }),
 
   'GET /api/summary': (q) => {
     const f = periodFilter(q);
@@ -298,7 +301,7 @@ const add = (table, role) => {
     const [method, pattern] = k.split(' ');
     const keys = [];
     const re = new RegExp('^' + pattern.replace(/:(\w+)/g, (_, n) => { keys.push(n); return '(\\d+)'; }) + '$');
-    ROUTES.push([method, re, keys, role, fn]);
+    ROUTES.push([method, re, keys, role, fn, k]);
   }
 };
 add(AUTH, 'public');
@@ -308,7 +311,7 @@ add(api, 'user');
 const ADMIN_ONLY_QUERY = (route, q) => route === 'POST /api/refresh' && q.account;
 // كل API عادي يحتاج صلاحية صفحة واحدة على الأقل من القائمة
 const API_PAGES = {
-  'GET /api/posts': ['posts'], 'GET /api/summary': ['posts'], 'GET /api/months': ['posts', 'groups', 'stats'],
+  'GET /api/posts': ['posts'], 'GET /api/posts/:id/comments': ['posts'], 'GET /api/summary': ['posts'], 'GET /api/months': ['posts', 'groups', 'stats'],
   'GET /api/stats': ['stats'], 'GET /api/groups': ['groups', 'posts', 'stats'], 'GET /api/accounts': ['accounts'],
 };
 const FILE_PAGE = { '/index.html': 'posts', '/stats.html': 'stats', '/groups.html': 'groups', '/accounts.html': 'accounts' };
@@ -337,12 +340,12 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname.startsWith('/api/')) {
     const route = ROUTES.find(([m, re]) => m === req.method && re.test(url.pathname));
     if (!route) return json(res, 404, { error: 'Not found' });
-    const [method, re, keys, role, fn] = route;
+    const [method, re, keys, role, fn, pattern] = route;
     const q = Object.fromEntries(url.searchParams);
     const routeKey = `${method} ${url.pathname}`;
     if (role !== 'public' && !user) return json(res, 401, { error: 'يجب تسجيل الدخول' });
     if ((role === 'admin' || ADMIN_ONLY_QUERY(routeKey, q)) && user.role !== 'admin') return json(res, 403, { error: 'هذه الصفحة للأدمن فقط' });
-    if (role === 'user' && API_PAGES[routeKey] && !API_PAGES[routeKey].some((k) => user.pages.includes(k))) return json(res, 403, { error: 'ليست لديك صلاحية لهذه الصفحة' });
+    if (role === 'user' && API_PAGES[pattern] && !API_PAGES[pattern].some((k) => user.pages.includes(k))) return json(res, 403, { error: 'ليست لديك صلاحية لهذه الصفحة' });
     try {
       const m = url.pathname.match(re);
       const params = Object.fromEntries(keys.map((k, i) => [k, +m[i + 1]]));
