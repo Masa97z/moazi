@@ -58,7 +58,7 @@ async function renderNav(active) {
   document.getElementById('nav').innerHTML = `
   <header class="bg-white/95 backdrop-blur border-b-2 border-gold-400 sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
-      <a href="./" class="flex items-center gap-2 font-extrabold text-lg text-brand-700 whitespace-nowrap min-w-0"><img src="./logo.png" alt="الفادي" class="w-9 h-9 shrink-0"><span class="truncate">الفادي <span class="text-sm font-medium text-gold-600">| الإعلام الموازي</span></span></a>
+      <a href="./" class="flex items-center gap-2 font-extrabold text-lg text-brand-700 whitespace-nowrap min-w-0"><img src="./logo.png" alt="الفادي" class="w-9 h-9 shrink-0"><span class="truncate">الفادي</span></a>
       <nav class="hidden md:flex gap-1 text-sm">
         ${links.map(([h, t]) => `<a href="${h}" class="px-3 py-1.5 rounded-lg whitespace-nowrap ${active === h ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-brand-50 hover:text-brand-700'}">${t}</a>`).join('')}
       </nav>

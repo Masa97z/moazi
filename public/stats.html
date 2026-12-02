@@ -31,13 +31,6 @@
   <p id="rangeLabel" class="text-sm text-slate-500"></p>
   <section id="kpis" class="grid grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3"></section>
 
-  <section class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4">
-    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-      <h2 class="font-bold">عدد المنشورات <span id="chartUnit" class="text-slate-500 font-normal text-sm"></span></h2>
-      <div id="legend" class="flex flex-wrap gap-3 text-xs"></div>
-    </div>
-    <div id="chart" class="overflow-x-auto"></div>
-  </section>
 
   <section class="bg-white rounded-2xl border border-slate-200">
     <h2 class="font-bold p-3 sm:p-4 pb-0">تفاصيل كل صفحة</h2>
@@ -103,7 +96,7 @@ async function load() {
   S.data = d;
 
   rangeLabel.textContent = `الفترة: من ${from.toLocaleDateString('ar-IQ')} إلى ${addDays(to, -1).toLocaleDateString('ar-IQ')} (${days} يوم)`;
-  renderKpis(d); renderChart(d); renderTable(); renderMatrix(d);
+  renderKpis(d); renderTable(); renderMatrix(d);
 }
 
 function renderKpis(d) {
@@ -117,32 +110,6 @@ function renderKpis(d) {
     <div class="text-[10px] sm:text-xs text-slate-500 truncate">${l}</div><div class="text-base sm:text-2xl font-extrabold mt-0.5 sm:mt-1 text-brand-700 truncate">${v}</div></div>`).join('');
 }
 
-function renderChart(d) {
-  chartUnit.textContent = S.gran === 'month' ? '(لكل شهر)' : '(لكل يوم)';
-  const per = {}; // bucket -> platform -> posts
-  for (const r of d.series) { (per[r.b] ||= {})[r.platform] = (per[r.b]?.[r.platform] || 0) + r.posts; }
-  const plats = [...new Set(d.series.map((r) => r.platform))];
-  legend.innerHTML = plats.map((p) => `<span class="flex items-center gap-1"><i class="w-3 h-3 rounded-sm inline-block" style="background:${COLORS[p]}"></i>${PLATFORMS[p]?.name || p}</span>`).join('');
-  const totals = d.cols.map((b) => Object.values(per[b] || {}).reduce((a, n) => a + n, 0));
-  const max = Math.max(1, ...totals);
-  const w = d.cols.length > 40 ? 14 : d.cols.length > 20 ? 22 : 36;
-  const every = Math.ceil(d.cols.length / 15);
-  chart.innerHTML = `<div class="flex items-end gap-1 h-56 pt-5" style="min-width:${d.cols.length * (w + 4)}px">
-    ${d.cols.map((b, i) => `
-      <div class="flex flex-col items-center justify-end h-full shrink-0" style="width:${w}px" title="${bucketLabel(b)}: ${totals[i]} منشور\n${plats.map((p) => `${PLATFORMS[p]?.name}: ${per[b]?.[p] || 0}`).join('\n')}">
-        <span class="text-[10px] text-slate-500 mb-0.5">${totals[i] || ''}</span>
-        <div class="w-full flex flex-col-reverse rounded-t overflow-hidden" style="height:${(totals[i] / max) * 100}%">
-          ${plats.map((p) => per[b]?.[p] ? `<div style="background:${COLORS[p]};height:${(per[b][p] / totals[i]) * 100}%"></div>` : '').join('')}
-        </div>
-      </div>`).join('')}
-  </div>
-  <div class="flex gap-1 mt-1 text-[10px] text-slate-500" style="min-width:${d.cols.length * (w + 4)}px">
-    ${d.cols.map((b, i) => `<div class="shrink-0 text-center overflow-visible" style="width:${w}px">${i % every === 0 ? bucketLabel(b) : ''}</div>`).join('')}
-  </div>
-  ${d.totals.posts ? '' : '<p class="text-center text-slate-500 py-6">لا توجد منشورات في هذه الفترة</p>'}`;
-  // إظهار الأحدث أولاً على الشاشات الصغيرة (الاتجاه من اليمين لليسار)
-  chart.scrollLeft = -chart.scrollWidth;
-}
 
 const COLS = [
   ['name', 'الصفحة'], ['group_name', 'المجموعة'], ['followers', 'المتابعون'], ['posts', 'المنشورات'], ['perDay', 'معدل يومي'],
