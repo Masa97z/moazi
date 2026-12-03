@@ -55,7 +55,6 @@ function card(title, sub, accounts, link) {
       <div class="text-sm text-gold-700 font-bold">👥 ${fmt(total)} متابع ${diffTag}${sub ? `<span class="text-slate-400 font-normal"> · ${esc(sub)}</span>` : ''}</div>
     </header>
     <div class="divide-y divide-slate-100">${accounts.map((a) => platformRow(a)).join('')}</div>
-    ${link ? `<a href="${link}" class="mt-auto text-center text-sm text-brand-700 hover:underline">عرض المنشورات ←</a>` : ''}
   </article>`;
 }
 

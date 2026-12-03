@@ -15,20 +15,11 @@
 <body class="bg-[#f8f6f1] text-slate-800 min-h-screen">
 <div id="nav"></div>
 <main class="max-w-7xl mx-auto px-3 sm:px-4 py-4 space-y-4">
-  <div class="flex flex-wrap items-center gap-2 justify-between">
-    <h1 class="text-lg sm:text-2xl font-extrabold">الإحصائيات التفصيلية</h1>
-    <button id="csvBtn" class="px-3 py-1.5 rounded-lg border border-gold-400 text-gold-700 hover:bg-gold-50 text-sm">⬇️ تصدير CSV</button>
-  </div>
 
-  <section class="bg-white rounded-2xl border border-slate-200 p-2.5 sm:p-3 space-y-2 sm:space-y-3">
+  <section>
     <div id="periodBox"></div>
-    <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 items-center text-sm">
-      <select id="group" class="w-full sm:w-auto border border-slate-300 rounded-lg px-2 py-2 bg-white"><option value="">كل المجموعات</option></select>
-      <select id="platform" class="w-full sm:w-auto border border-slate-300 rounded-lg px-2 py-2 bg-white"><option value="">كل المنصات</option></select>
-    </div>
   </section>
 
-  <p id="rangeLabel" class="text-sm text-slate-500"></p>
   <section id="kpis" class="grid grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3"></section>
 
 
@@ -36,8 +27,6 @@
     <h2 class="font-bold p-3 sm:p-4 pb-0">تفاصيل كل صفحة</h2>
     <div class="flex items-center justify-between gap-2 px-3 sm:px-4">
       <p class="hidden md:block text-xs text-slate-500">اضغط على عنوان العمود للترتيب</p>
-      <label class="md:hidden flex items-center gap-2 text-xs text-slate-600 w-full">ترتيب حسب
-        <select id="mSort" class="flex-1 border border-slate-300 rounded-lg px-2 py-1.5 bg-white"></select></label>
     </div>
     <div class="hidden md:block overflow-x-auto p-2"><table id="accTable" class="w-full text-sm whitespace-nowrap"></table></div>
     <div id="accCards" class="md:hidden p-2 space-y-2"></div>
@@ -56,12 +45,9 @@ const COLORS = { youtube: '#dc2626', facebook: '#2563eb', instagram: '#db2777', 
 const S = { gran: 'day', sort: 'posts', dir: -1, data: null };
 const DAY = 86400000;
 
-platform.innerHTML += Object.entries(PLATFORMS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
-api('./api/groups').then((g) => { group.innerHTML += g.groups.map((x) => `<option value="${x.slug}">${esc(x.name)}</option>`).join(''); });
 
-const period = renderPeriodPickerClassic(periodBox, () => load(), 'statsPeriod');
+const period = renderPeriodPicker(periodBox, () => load(), 'statsPeriod2', 'all', [['all', 'الكل'], ['today', 'اليوم'], ['yesterday', 'أمس'], ['7d', 'آخر 7 أيام'], ['30d', 'آخر 30 يوم']]);
 load();
-[group, platform].forEach((el) => el.onchange = load);
 
 // قائمة الفترات (أيام أو أشهر) بين تاريخين، بتوقيت المتصفح
 function buckets(from, to) {
@@ -82,8 +68,6 @@ async function load() {
   // يومي للفترات القصيرة (حتى شهرين)، وشهري للفترات الأطول أو "الكل"
   S.gran = r?.from && (r.to || new Date()) - r.from <= 62 * DAY ? 'day' : 'month';
   const params = new URLSearchParams({ ...periodParams(r), granularity: S.gran, tz: -new Date().getTimezoneOffset() });
-  if (group.value) params.set('group', group.value);
-  if (platform.value) params.set('platform', platform.value);
   const d = await api('./api/stats?' + params);
 
   // حدود الفترة الفعلية (للكل: من أقدم منشور إلى اليوم)
@@ -95,7 +79,6 @@ async function load() {
   d.days = days;
   S.data = d;
 
-  rangeLabel.textContent = `الفترة: من ${from.toLocaleDateString('ar-IQ')} إلى ${addDays(to, -1).toLocaleDateString('ar-IQ')} (${days} يوم)`;
   renderKpis(d); renderTable(); renderMatrix(d);
 }
 
@@ -127,7 +110,8 @@ function renderTable() {
       ${COLS.map(([k, n]) => `<th data-k="${k}" class="px-2 py-2 text-start cursor-pointer select-none hover:text-brand-700 ${S.sort === k ? 'text-brand-700' : ''}">${n}${S.sort === k ? (S.dir < 0 ? ' ▼' : ' ▲') : ''}</th>`).join('')}
     </tr></thead><tbody class="divide-y divide-slate-100">
     ${rows.map((a) => `<tr class="hover:bg-brand-50/50">
-      <td class="px-2 py-2"><a href="./?group=${a.group_slug}" class="flex items-center gap-2 font-bold hover:text-brand-700">${badge(a.platform, 'w-5 h-5 text-[9px]')}<span dir="ltr">${esc(accLabel(a))}</span>${a.last_error ? '<span title="' + esc(a.last_error) + '">⚠️</span>' : ''}</a></td>
+      <td class="px-2 py-2"><div class="flex items-center gap-2"><a href="./?group=${a.group_slug}" class="flex items-center gap-2 font-bold hover:text-brand-700">${badge(a.platform, 'w-5 h-5 text-[9px]')}<span dir="ltr">${esc(accLabel(a))}</span>${a.last_error ? '<span title="' + esc(a.last_error) + '">⚠️</span>' : ''}</a>
+        <a href="./?account=${a.id}" class="text-[11px] px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 font-bold hover:bg-brand-100">عرض المنشورات</a></div></td>
       <td class="px-2 py-2 text-slate-600">${esc(a.group_name)}</td>
       <td class="px-2 py-2">${fmt(a.followers)}</td>
       <td class="px-2 py-2 font-bold text-brand-700">${fmt(a.posts)}</td>
@@ -140,8 +124,6 @@ function renderTable() {
       <td class="px-2 py-2">${fmt(Math.round(a.avgEng))}</td>
       <td class="px-2 py-2 text-slate-500">${a.last_post ? timeAgo(a.last_post) : '—'}</td>
     </tr>`).join('')}</tbody>`;
-  mSort.innerHTML = COLS.filter(([k]) => !['name', 'group_name'].includes(k)).map(([k, n]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${n}</option>`).join('');
-  mSort.onchange = () => { S.sort = mSort.value; S.dir = -1; renderTable(); };
   const mstat = (l, v) => `<div class="bg-brand-50/60 rounded-lg px-2 py-1.5"><div class="text-[10px] text-slate-500">${l}</div><div class="font-bold text-sm">${v}</div></div>`;
   accCards.innerHTML = rows.map((a) => `
     <div class="border border-slate-200 rounded-xl p-2.5">
@@ -157,7 +139,8 @@ function renderTable() {
       <div class="grid grid-cols-4 gap-1.5 mt-2 text-center">
         ${mstat('المتابعون', fmt(a.followers))}${mstat('معدل يومي', a.perDay.toFixed(1))}${mstat('المشاهدات', fmt(a.views))}${mstat('التفاعل', fmt(a.engagement))}
       </div>
-      <div class="text-[11px] text-slate-500 mt-1.5">❤️ ${fmt(a.likes)} · 💬 ${fmt(a.comments)} · 🔁 ${fmt(a.shares)} · آخر منشور: ${a.last_post ? timeAgo(a.last_post) : '—'}</div>
+      <div class="flex items-center gap-2 text-[11px] text-slate-500 mt-1.5"><span class="min-w-0 truncate">❤️ ${fmt(a.likes)} · 💬 ${fmt(a.comments)} · 🔁 ${fmt(a.shares)} · آخر منشور: ${a.last_post ? timeAgo(a.last_post) : '—'}</span>
+        <a href="./?account=${a.id}" class="ms-auto shrink-0 text-xs text-brand-700 font-bold hover:underline">عرض المنشورات ←</a></div>
     </div>`).join('');
   accTable.querySelectorAll('th').forEach((th) => th.onclick = () => {
     S.dir = S.sort === th.dataset.k ? -S.dir : -1; S.sort = th.dataset.k; renderTable();
@@ -168,7 +151,7 @@ function renderMatrix(d) {
   matrixUnit.textContent = S.gran === 'month' ? '(لكل شهر)' : '(لكل يوم)';
   const MAXC = 62;
   const cols = d.cols.slice(-MAXC);
-  matrixNote.textContent = d.cols.length > MAXC ? `يتم عرض آخر ${MAXC} ${S.gran === 'month' ? 'شهر' : 'يوم'} فقط، صدّر CSV للتفاصيل الكاملة.` : '';
+  matrixNote.textContent = d.cols.length > MAXC ? `يتم عرض آخر ${MAXC} ${S.gran === 'month' ? 'شهر' : 'يوم'} فقط، ` : '';
   const cell = {};
   for (const r of d.series) cell[`${r.account_id}|${r.b}`] = r.posts;
   const max = Math.max(1, ...Object.values(cell));
@@ -185,19 +168,6 @@ function renderMatrix(d) {
     </tr>`).join('')}</tbody>`;
 }
 
-csvBtn.onclick = () => {
-  const d = S.data; if (!d) return;
-  const cell = {};
-  for (const r of d.series) cell[`${r.account_id}|${r.b}`] = r.posts;
-  const head = ['المنصة', 'الحساب', 'المجموعة', 'المتابعون', 'المنشورات', 'معدل يومي', 'المشاهدات', 'الإعجابات', 'التعليقات', 'المشاركات', 'التفاعل', ...d.cols];
-  const lines = [head, ...d.accounts.map((a) => [PLATFORMS[a.platform]?.name || a.platform, a.handle, a.group_name, a.followers ?? '', a.posts,
-    (a.posts / d.days).toFixed(2), a.views, a.likes, a.comments, a.shares, a.engagement, ...d.cols.map((b) => cell[`${a.id}|${b}`] || 0)])];
-  const csv = '﻿' + lines.map((l) => l.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-  a.download = `alfadi-stats-${S.gran}-${ymd(new Date())}.csv`;
-  a.click();
-};
 
 window.onSyncDone = load;
 </script>
