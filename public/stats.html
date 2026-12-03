@@ -23,8 +23,8 @@
   <section class="bg-white rounded-2xl border border-slate-200 p-2.5 sm:p-3 space-y-2 sm:space-y-3">
     <div id="periodBox"></div>
     <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 items-center text-sm">
-      <select data-chips id="group" class="w-full sm:w-auto border border-slate-300 rounded-lg px-2 py-2 bg-white"><option value="">كل المجموعات</option></select>
-      <select data-chips id="platform" class="w-full sm:w-auto border border-slate-300 rounded-lg px-2 py-2 bg-white"><option value="">كل المنصات</option></select>
+      <select id="group" class="w-full sm:w-auto border border-slate-300 rounded-lg px-2 py-2 bg-white"><option value="">كل المجموعات</option></select>
+      <select id="platform" class="w-full sm:w-auto border border-slate-300 rounded-lg px-2 py-2 bg-white"><option value="">كل المنصات</option></select>
     </div>
   </section>
 
@@ -36,8 +36,8 @@
     <h2 class="font-bold p-3 sm:p-4 pb-0">تفاصيل كل صفحة</h2>
     <div class="flex items-center justify-between gap-2 px-3 sm:px-4">
       <p class="hidden md:block text-xs text-slate-500">اضغط على عنوان العمود للترتيب</p>
-      <label class="md:hidden flex items-center gap-2 text-xs text-slate-600 w-full min-w-0"><span class="whitespace-nowrap shrink-0">ترتيب حسب</span>
-        <select data-chips="always" id="mSort" class="flex-1 border border-slate-300 rounded-lg px-2 py-1.5 bg-white"></select></label>
+      <label class="md:hidden flex items-center gap-2 text-xs text-slate-600 w-full">ترتيب حسب
+        <select id="mSort" class="flex-1 border border-slate-300 rounded-lg px-2 py-1.5 bg-white"></select></label>
     </div>
     <div class="hidden md:block overflow-x-auto p-2"><table id="accTable" class="w-full text-sm whitespace-nowrap"></table></div>
     <div id="accCards" class="md:hidden p-2 space-y-2"></div>
@@ -59,7 +59,7 @@ const DAY = 86400000;
 platform.innerHTML += Object.entries(PLATFORMS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
 api('./api/groups').then((g) => { group.innerHTML += g.groups.map((x) => `<option value="${x.slug}">${esc(x.name)}</option>`).join(''); });
 
-const period = renderPeriodPicker(periodBox, () => load(), 'statsPeriod', 'all', FULL_PERIODS);
+const period = renderPeriodPickerClassic(periodBox, () => load(), 'statsPeriod');
 load();
 [group, platform].forEach((el) => el.onchange = load);
 

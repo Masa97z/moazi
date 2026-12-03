@@ -282,6 +282,42 @@ function renderPeriodPicker(el, onChange, storeKey = 'period', def = 'all', list
   drawDates();
   return { range: () => periodRange(st.key, st.from, st.to), state: st };
 }
+// شريط الفترة الكلاسيكي لصفحة الإحصائيات (كما كان قبل تحديثات الواجهة): يحفظ الاختيار في localStorage ويستدعي onChange(range)
+function renderPeriodPickerClassic(el, onChange, storeKey = 'period') {
+  let saved = {};
+  try { const v = JSON.parse(localStorage.getItem(storeKey) || '{}'); if (v && typeof v === 'object') saved = v; } catch {}
+  if (!FULL_PERIODS.some(([k]) => k === saved.key)) saved.key = 'all';
+  const st = { key: saved.key || 'all', from: saved.from || '', to: saved.to || '' };
+  const draw = () => {
+    el.innerHTML = `
+      <select data-sel class="sm:hidden w-full border border-slate-300 rounded-lg px-2 py-2 text-sm bg-white">
+        ${FULL_PERIODS.map(([k, n]) => `<option value="${k}" ${st.key === k ? 'selected' : ''}>📅 ${n}</option>`).join('')}
+      </select>
+      <div class="hidden sm:flex flex-wrap gap-1.5 text-xs sm:text-sm">
+        ${FULL_PERIODS.map(([k, n]) => `<button data-k="${k}" class="px-2.5 sm:px-3 py-1.5 rounded-full border whitespace-nowrap ${st.key === k ? 'bg-brand-600 text-white border-brand-600' : 'bg-white border-slate-300 hover:border-gold-400'}">${n}</button>`).join('')}
+      </div>
+      <div class="${st.key === 'custom' ? 'grid' : 'hidden'} grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 mt-2 text-sm">
+        <label class="flex items-center gap-1 min-w-0">من <input type="date" data-f="from" value="${st.from}" class="min-w-0 w-full border border-slate-300 rounded-lg px-2 py-1.5"></label>
+        <label class="flex items-center gap-1 min-w-0">إلى <input type="date" data-f="to" value="${st.to}" class="min-w-0 w-full border border-slate-300 rounded-lg px-2 py-1.5"></label>
+      </div>`;
+    const pick = (k) => {
+      st.key = k;
+      if (st.key === 'custom' && !st.from) { st.from = ymd(addDays(new Date(), -29)); st.to = ymd(new Date()); }
+      save(); draw();
+    };
+    el.querySelector('select[data-sel]').onchange = (e) => pick(e.target.value);
+    el.querySelectorAll('button[data-k]').forEach((b) => b.onclick = () => {
+      st.key = b.dataset.k;
+      if (st.key === 'custom' && !st.from) { st.from = ymd(addDays(new Date(), -29)); st.to = ymd(new Date()); }
+      save(); draw();
+    });
+    el.querySelectorAll('input[data-f]').forEach((i) => i.onchange = () => { st[i.dataset.f] = i.value; save(); });
+  };
+  const save = () => { localStorage.setItem(storeKey, JSON.stringify(st)); onChange(periodRange(st.key, st.from, st.to), st); };
+  draw();
+  return { range: () => periodRange(st.key, st.from, st.to), state: st };
+}
+
 const SHORT_PERIODS = PERIODS;
 function renderChips(el, items, current, onPick) {
   const draw = () => {
