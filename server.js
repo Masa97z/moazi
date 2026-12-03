@@ -318,7 +318,7 @@ add(api, 'user');
 const ADMIN_ONLY_QUERY = (route, q) => route === 'POST /api/refresh' && q.account;
 // كل API عادي يحتاج صلاحية صفحة واحدة على الأقل من القائمة
 const API_PAGES = {
-  'GET /api/posts': ['posts', 'accounts'], 'GET /api/posts/:id/comments': ['posts'], 'GET /api/summary': ['posts', 'accounts'], 'GET /api/months': ['posts', 'groups', 'stats'],
+  'GET /api/posts': ['posts', 'accounts', 'stats'], 'GET /api/posts/:id/comments': ['posts', 'accounts', 'stats'], 'GET /api/summary': ['posts', 'accounts'], 'GET /api/months': ['posts', 'groups', 'stats'],
   'GET /api/stats': ['stats'], 'GET /api/groups': ['groups', 'posts', 'stats', 'accounts'], 'GET /api/accounts': ['accounts'],
 };
 const FILE_PAGE = { '/index.html': 'posts', '/stats.html': 'stats', '/groups.html': 'groups', '/accounts.html': 'accounts' };

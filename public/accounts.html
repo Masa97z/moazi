@@ -35,8 +35,7 @@
 <script>
 renderNav('./briefing');
 let period = localStorage.getItem('briefingPeriod') || 'today';
-if (!SHORT_PERIODS.some(([k]) => k === period)) period = 'today';
-const POSTS = {};
+period = validPeriod(period, 'today');
 let TEXT = '';
 
 async function load() {

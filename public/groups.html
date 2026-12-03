@@ -24,7 +24,7 @@
 renderNav('./groups');
 let data;
 let period = localStorage.getItem('platformsPeriod') || '7d';
-if (!SHORT_PERIODS.some(([k]) => k === period)) period = '7d';
+period = validPeriod(period, '7d');
 let scope = localStorage.getItem('platformsScope') || 'public';
 const PRIVATE_SLUGS = ['bloggers', 'mahdaoui']; // الخاصة: المدونون (bloggers كل حساب كارد، والبقية كارد واحد للمدوّن)
 
@@ -47,7 +47,7 @@ function card(title, sub, accounts, link) {
   // تغيّر المتابعين خلال الفترة المختارة (من لقطات المتابعين اليومية)
   const withPrev = accounts.filter((a) => a.followers_prev_end != null && followersOf(a) != null);
   const diff = withPrev.reduce((t, a) => t + followersOf(a) - a.followers_prev_end, 0);
-  const diffTag = withPrev.length && diff ? `<span class="text-xs font-bold ${diff > 0 ? 'text-brand-600' : 'text-rose-600'}" dir="ltr">${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff))}</span>` : '';
+  const diffTag = period !== 'all' && withPrev.length && diff ? `<span class="text-xs font-bold ${diff > 0 ? 'text-brand-600' : 'text-rose-600'}" dir="ltr">${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff))}</span>` : '';
   return `
   <article class="min-w-0 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-brand-600 p-4 flex flex-col gap-3">
     <header>

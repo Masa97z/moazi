@@ -228,73 +228,85 @@ function openPlayer(p) {
 }
 
 // ===== الفترات الزمنية (بتوقيت المتصفح) =====
-const PERIODS = [
-  ['all', 'الكل'], ['today', 'اليوم'], ['yesterday', 'أمس'], ['7d', 'آخر 7 أيام'], ['30d', 'آخر 30 يوم'],
-  ['month', 'هذا الشهر'], ['lastmonth', 'الشهر الماضي'], ['year', 'هذه السنة'], ['custom', 'مخصص'],
-];
+const PERIODS = [['today', 'اليوم'], ['yesterday', 'أمس'], ['all', 'الكل'], ['7d', 'آخر 7 أيام'], ['30d', 'آخر 30 يوم']];
 const dayStart = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 // يرجع {from, to} كـ Date (to غير شامل) أو null للكل
-function periodRange(key, customFrom, customTo) {
+function periodRange(key) {
   const today = dayStart(new Date());
   switch (key) {
     case 'today': return { from: today, to: addDays(today, 1) };
     case 'yesterday': return { from: addDays(today, -1), to: today };
     case '7d': return { from: addDays(today, -6), to: addDays(today, 1) };
     case '30d': return { from: addDays(today, -29), to: addDays(today, 1) };
-    case 'month': return { from: new Date(today.getFullYear(), today.getMonth(), 1), to: addDays(today, 1) };
-    case 'lastmonth': return { from: new Date(today.getFullYear(), today.getMonth() - 1, 1), to: new Date(today.getFullYear(), today.getMonth(), 1) };
-    case 'year': return { from: new Date(today.getFullYear(), 0, 1), to: addDays(today, 1) };
-    case 'custom': {
-      const f = customFrom ? new Date(customFrom + 'T00:00:00') : null;
-      const t = customTo ? addDays(new Date(customTo + 'T00:00:00'), 1) : null;
-      return f || t ? { from: f, to: t } : null;
-    }
   }
   return null;
 }
 const periodParams = (r) => { const o = {}; if (r?.from) o.from = r.from.toISOString(); if (r?.to) o.to = r.to.toISOString(); return o; };
 
-// شريط اختيار الفترة: يحفظ الاختيار في localStorage ويستدعي onChange(range)
-function renderPeriodPicker(el, onChange, storeKey = 'period') {
-  const saved = JSON.parse(localStorage.getItem(storeKey) || '{}');
-  const st = { key: saved.key || 'all', from: saved.from || '', to: saved.to || '' };
-  const draw = () => {
-    el.innerHTML = `
-      <div class="flex sm:flex-wrap gap-1.5 text-xs sm:text-sm overflow-x-auto no-scrollbar -mx-1 px-1 pb-0.5">
-        ${PERIODS.map(([k, n]) => `<button data-k="${k}" class="px-3 py-1.5 rounded-full border whitespace-nowrap shrink-0 ${st.key === k ? 'bg-brand-600 text-white border-brand-600 font-bold' : 'bg-white border-slate-300 hover:border-gold-400'}">${n}</button>`).join('')}
-      </div>
-      <div class="${st.key === 'custom' ? 'grid' : 'hidden'} grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 mt-2 text-sm">
-        <label class="flex items-center gap-1 min-w-0">من <input type="date" data-f="from" value="${st.from}" class="min-w-0 w-full border border-slate-300 rounded-lg px-2 py-1.5"></label>
-        <label class="flex items-center gap-1 min-w-0">إلى <input type="date" data-f="to" value="${st.to}" class="min-w-0 w-full border border-slate-300 rounded-lg px-2 py-1.5"></label>
-      </div>`;
-    const pick = (k) => {
-      st.key = k;
-      if (st.key === 'custom' && !st.from) { st.from = ymd(addDays(new Date(), -29)); st.to = ymd(new Date()); }
-      save(); draw();
-    };
-    el.querySelectorAll('button[data-k]').forEach((b) => b.onclick = () => {
-      st.key = b.dataset.k;
-      if (st.key === 'custom' && !st.from) { st.from = ymd(addDays(new Date(), -29)); st.to = ymd(new Date()); }
-      save(); draw();
-    });
-    el.querySelectorAll('input[data-f]').forEach((i) => i.onchange = () => { st[i.dataset.f] = i.value; save(); });
-  };
-  const save = () => { localStorage.setItem(storeKey, JSON.stringify(st)); onChange(periodRange(st.key, st.from, st.to), st); };
-  draw();
-  return { range: () => periodRange(st.key, st.from, st.to), state: st };
+// شريط اختيار الفترة (جبس): يحفظ الاختيار في localStorage ويستدعي onChange(range)
+const validPeriod = (k, def = 'all') => (PERIODS.some(([x]) => x === k) ? k : def);
+function renderPeriodPicker(el, onChange, storeKey = 'period', def = 'all') {
+  let saved = localStorage.getItem(storeKey) || '';
+  try { saved = JSON.parse(saved).key ?? saved; } catch {}
+  const st = { key: validPeriod(saved, def) };
+  renderChips(el, PERIODS, st.key, (k) => { st.key = k; localStorage.setItem(storeKey, k); onChange(periodRange(k), st); });
+  return { range: () => periodRange(st.key), state: st };
 }
-
-// أزرار جبس للفترات القصيرة (تظهر جبس على الهاتف والحاسبة)
-const SHORT_PERIODS = [['today', 'اليوم'], ['yesterday', 'أمس'], ['7d', 'آخر 7 أيام'], ['30d', 'آخر 30 يوم']];
+const SHORT_PERIODS = PERIODS;
 function renderChips(el, items, current, onPick) {
   const draw = () => {
-    el.innerHTML = items.map(([k, n]) => `<button data-k="${k}" class="px-3 py-1.5 rounded-full border text-sm whitespace-nowrap ${current === k ? 'bg-brand-600 text-white border-brand-600 font-bold' : 'bg-white border-slate-300 text-slate-600 hover:border-gold-400'}">${n}</button>`).join('');
+    el.innerHTML = `<div class="flex sm:flex-wrap gap-1.5 overflow-x-auto no-scrollbar -mx-1 px-1 pb-0.5">${items.map(([k, n]) => `<button data-k="${k}" class="px-3.5 py-1.5 rounded-full border text-sm sm:text-base whitespace-nowrap shrink-0 ${current === k ? 'bg-brand-600 text-white border-brand-600 font-bold' : 'bg-white border-slate-300 text-slate-600 hover:border-gold-400'}">${n}</button>`).join('')}</div>`;
     el.querySelectorAll('button').forEach((b) => b.onclick = () => { current = b.dataset.k; draw(); onPick(current); });
   };
   draw();
+}
+
+// شريط أيقونات للاختيار (المجموعات والمنصات): items = [{v, label, icon(html)}]
+function renderIconBar(el, items, current, onPick) {
+  const draw = () => {
+    el.innerHTML = `<div class="flex sm:flex-wrap gap-3 sm:gap-4 overflow-x-auto no-scrollbar -mx-1 px-1 pt-1.5 pb-1">${items.map((it) => `
+      <button type="button" data-v="${esc(it.v)}" class="shrink-0 w-[76px] sm:w-[88px] flex flex-col items-center gap-1.5 group">
+        <span class="w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center overflow-hidden ring-[3px] transition ${current === it.v ? 'ring-brand-600 scale-105' : 'ring-transparent opacity-80 group-hover:opacity-100'}">${it.icon}</span>
+        <span class="text-sm sm:text-[15px] leading-tight text-center line-clamp-2 ${current === it.v ? 'font-extrabold text-brand-700' : 'text-slate-600'}">${esc(it.label)}</span>
+      </button>`).join('')}</div>`;
+    el.querySelectorAll('button[data-v]').forEach((b) => b.onclick = () => { current = b.dataset.v; draw(); onPick(current); });
+    el.querySelector('.ring-brand-600')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  };
+  draw();
+  return { set: (v) => { current = v; draw(); } };
+}
+const groupIcon = (g) => g.logo
+  ? `<img src="${esc(g.logo)}" class="w-full h-full object-cover bg-brand-50" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=&quot;w-full h-full bg-brand-50 text-brand-700 text-xl font-extrabold flex items-center justify-center&quot;>${esc(g.name.trim()[0] || '?')}</span>'">`
+  : `<span class="w-full h-full bg-brand-50 text-brand-700 text-xl font-extrabold flex items-center justify-center">${esc(g.name.trim()[0] || '?')}</span>`;
+
+// بطاقة منشور مشتركة (المنشورات والإحصائيات)
+const POSTS = {};
+function postCard(p) {
+  POSTS[p.id] = p;
+  const stat = (i, v, t) => v === null || v === undefined ? '' : `<span title="${t}" class="flex items-center gap-1">${i} ${fmt(v)}</span>`;
+  return `
+  <article class="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col hover:shadow-md transition">
+    <header class="flex items-center gap-2 p-3">
+      ${p.avatar_url ? `<img src="${esc(p.avatar_url)}" class="w-9 h-9 rounded-full object-cover bg-slate-100" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'">` : ''}
+      <div class="min-w-0 flex-1">
+        <div class="font-bold text-sm truncate">${esc(p.account_name || p.handle)}</div>
+        <div class="text-xs text-slate-500 truncate">${esc(p.group_name)} · ${timeAgo(p.published_at)}</div>
+      </div>
+      ${badge(p.platform)}
+    </header>
+    ${p.thumbnail_url || (embedUrl(p) && ['youtube','tiktok','instagram'].includes(p.platform)) ? `<button type="button" onclick="openPlayer(POSTS[${p.id}])" class="group relative block w-full bg-slate-900 aspect-video">
+      ${p.thumbnail_url ? `<img src="${esc(p.thumbnail_url)}" class="w-full h-full object-cover" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'">` : ''}
+      ${embedUrl(p) ? `<span class="absolute inset-0 flex items-center justify-center"><span class="w-14 h-14 rounded-full bg-brand-600/90 group-hover:bg-gold-500 text-white text-2xl flex items-center justify-center shadow-lg transition">▶</span></span>` : ''}
+    </button>` : ''}
+    <a href="${esc(p.url)}" target="_blank" rel="noopener" class="px-3 pt-2 text-sm leading-6 line-clamp-3 whitespace-pre-line flex-1">${esc(p.text) || '<span class="text-slate-400">بدون نص</span>'}</a>
+    <footer class="flex flex-wrap gap-x-3 gap-y-1 px-3 py-2.5 mt-2 border-t border-slate-100 text-xs text-slate-600">
+      ${stat('👁️', p.views, 'مشاهدات')}${stat('❤️', p.likes, 'إعجابات')}${p.platform !== 'telegram' ? `<button type="button" onclick="openComments(POSTS[${p.id}])" title="قراءة التعليقات" class="flex items-center gap-1 px-2 -my-0.5 py-0.5 rounded-full bg-brand-50 text-brand-700 hover:bg-brand-100 font-bold">💬 ${fmt(p.comments ?? 0)}</button>` : stat('💬', p.comments, 'تعليقات')}${stat('🔁', p.shares, 'مشاركات')}
+      <span class="ms-auto font-bold text-brand-700" title="مجموع التفاعل">⚡ ${fmt(p.engagement)}</span>
+    </footer>
+  </article>`;
 }
 
 // تحويل القوائم المنسدلة إلى جبس على الهاتف: <select data-chips> (أو data-chips="always" لكل الشاشات)

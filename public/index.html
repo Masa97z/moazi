@@ -20,7 +20,6 @@
 
   <section class="bg-white rounded-2xl border border-slate-200 p-3 flex flex-wrap gap-2 items-center">
     <select data-chips id="group" class="flex-1 sm:flex-none border border-slate-300 rounded-lg px-2 py-2 text-sm bg-white"><option value="">كل المجموعات</option></select>
-    <select data-chips id="month" class="flex-1 sm:flex-none border border-slate-300 rounded-lg px-2 py-2 text-sm bg-white"><option value="">كل الأشهر</option></select>
     <select data-chips id="sort" class="flex-1 sm:flex-none border border-slate-300 rounded-lg px-2 py-2 text-sm bg-white">
       <option value="newest">الأحدث أولاً</option>
       <option value="views">الأكثر مشاهدة</option>
@@ -38,7 +37,6 @@
 <script>
 renderNav('./');
 const st = { platform: '', offset: 0, limit: 24, account: new URLSearchParams(location.search).get('account') || '' };
-const POSTS = {};
 
 let period;
 async function loadSummary() {
@@ -61,33 +59,8 @@ async function loadSummary() {
 }
 
 async function loadFilters() {
-  const [g, months] = await Promise.all([api('./api/groups'), api('./api/months')]);
+  const g = await api('./api/groups');
   group.innerHTML += g.groups.map((x) => `<option value="${x.slug}">${esc(x.name)}</option>`).join('');
-  month.innerHTML += months.map((m) => `<option value="${m}">${monthName(m)}</option>`).join('');
-}
-
-function postCard(p) {
-  const stat = (i, v, t) => v === null || v === undefined ? '' : `<span title="${t}" class="flex items-center gap-1">${i} ${fmt(v)}</span>`;
-  return `
-  <article class="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col hover:shadow-md transition">
-    <header class="flex items-center gap-2 p-3">
-      ${p.avatar_url ? `<img src="${esc(p.avatar_url)}" class="w-9 h-9 rounded-full object-cover bg-slate-100" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'">` : ''}
-      <div class="min-w-0 flex-1">
-        <div class="font-bold text-sm truncate">${esc(p.account_name || p.handle)}</div>
-        <div class="text-xs text-slate-500 truncate">${esc(p.group_name)} · ${timeAgo(p.published_at)}</div>
-      </div>
-      ${badge(p.platform)}
-    </header>
-    ${p.thumbnail_url || (embedUrl(p) && ['youtube','tiktok','instagram'].includes(p.platform)) ? `<button type="button" onclick="openPlayer(POSTS[${p.id}])" class="group relative block w-full bg-slate-900 aspect-video">
-      ${p.thumbnail_url ? `<img src="${esc(p.thumbnail_url)}" class="w-full h-full object-cover" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'">` : ''}
-      ${embedUrl(p) ? `<span class="absolute inset-0 flex items-center justify-center"><span class="w-14 h-14 rounded-full bg-brand-600/90 group-hover:bg-gold-500 text-white text-2xl flex items-center justify-center shadow-lg transition">▶</span></span>` : ''}
-    </button>` : ''}
-    <a href="${esc(p.url)}" target="_blank" rel="noopener" class="px-3 pt-2 text-sm leading-6 line-clamp-3 whitespace-pre-line flex-1">${esc(p.text) || '<span class="text-slate-400">بدون نص</span>'}</a>
-    <footer class="flex flex-wrap gap-x-3 gap-y-1 px-3 py-2.5 mt-2 border-t border-slate-100 text-xs text-slate-600">
-      ${stat('👁️', p.views, 'مشاهدات')}${stat('❤️', p.likes, 'إعجابات')}${p.platform !== 'telegram' ? `<button type="button" onclick="openComments(POSTS[${p.id}])" title="قراءة التعليقات" class="flex items-center gap-1 px-2 -my-0.5 py-0.5 rounded-full bg-brand-50 text-brand-700 hover:bg-brand-100 font-bold">💬 ${fmt(p.comments ?? 0)}</button>` : stat('💬', p.comments, 'تعليقات')}${stat('🔁', p.shares, 'مشاركات')}
-      <span class="ms-auto font-bold text-brand-700" title="مجموع التفاعل">⚡ ${fmt(p.engagement)}</span>
-    </footer>
-  </article>`;
 }
 
 async function loadPosts(reset) {
@@ -96,10 +69,8 @@ async function loadPosts(reset) {
   if (st.platform) params.set('platform', st.platform);
   if (group.value) params.set('group', group.value);
   if (st.account) params.set('account', st.account);
-  if (month.value) params.set('month', month.value);
   Object.entries(periodParams(period?.range())).forEach(([k, v]) => params.set(k, v));
   const r = await api('./api/posts?' + params);
-  r.rows.forEach((p) => POSTS[p.id] = p);
   posts.insertAdjacentHTML('beforeend', r.rows.map(postCard).join(''));
   st.offset += r.rows.length;
   count.textContent = r.total ? `${fmt(r.total)} منشور` : '';
@@ -109,7 +80,7 @@ async function loadPosts(reset) {
 
 period = renderPeriodPicker(periodBox, () => { loadSummary(); loadPosts(true); });
 let t;
-[group, month, sort].forEach((el) => el.onchange = () => { if (el === group) st.account = ''; loadPosts(true); });
+[group, sort].forEach((el) => el.onchange = () => { if (el === group) st.account = ''; loadPosts(true); });
 more.onclick = () => loadPosts(false);
 window.onSyncDone = () => { loadSummary(); loadPosts(true); };
 loadFilters().then(() => { const g = new URLSearchParams(location.search).get('group'); if (g) group.value = g; loadPosts(true); }); loadSummary();
