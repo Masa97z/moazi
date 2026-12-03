@@ -201,12 +201,12 @@ function openPlayer(p) {
         <div class="flex items-start gap-3 px-3 py-2.5 border-b-2 border-gold-400">
           <div class="flex-1 min-w-0 space-y-1.5">
             <div class="flex items-center gap-2 min-w-0"><span id="pmBadge"></span><div id="pmTitle" class="font-bold text-sm truncate flex-1"></div></div>
-            <button id="pmComments" class="text-sm px-3 py-1 rounded-lg bg-brand-50 text-brand-700 font-bold whitespace-nowrap hover:bg-brand-100">💬 التعليقات</button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="pmComments" class="text-sm px-3 py-1 rounded-lg bg-brand-50 text-brand-700 font-bold whitespace-nowrap hover:bg-brand-100">💬 التعليقات</button>
+              <a id="pmOpen" target="_blank" rel="noopener" class="text-sm px-3 py-1 rounded-lg border border-brand-200 text-brand-700 font-bold whitespace-nowrap hover:bg-brand-50">الذهاب إلى المنشور</a>
+            </div>
           </div>
-          <div class="shrink-0 flex flex-col items-end gap-1.5">
-            <button id="pmClose" class="text-sm px-3 py-1 rounded-lg border border-slate-300 font-bold hover:bg-slate-100">إغلاق</button>
-            <a id="pmOpen" target="_blank" rel="noopener" class="text-sm text-brand-700 font-bold hover:underline whitespace-nowrap">الذهاب إلى المنشور</a>
-          </div>
+          <button id="pmClose" class="shrink-0 text-sm px-3 py-1 rounded-lg border border-slate-300 font-bold hover:bg-slate-100">إغلاق</button>
         </div>
         <div id="pmBody" class="bg-black flex-1 overflow-auto"></div>
       </div>

@@ -46,7 +46,7 @@ const S = { gran: 'day', sort: 'posts', dir: -1, data: null };
 const DAY = 86400000;
 
 
-const period = renderPeriodPicker(periodBox, () => load(), 'statsPeriod2', 'all', [['all', 'الكل'], ['today', 'اليوم'], ['yesterday', 'أمس'], ['7d', 'آخر 7 أيام'], ['30d', 'آخر 30 يوم']]);
+const period = renderPeriodPicker(periodBox, () => load(), 'statsPeriod2', 'today', [['today', 'اليوم'], ['yesterday', 'أمس'], ['7d', 'آخر 7 أيام'], ['30d', 'آخر 30 يوم']]);
 load();
 
 // قائمة الفترات (أيام أو أشهر) بين تاريخين، بتوقيت المتصفح
