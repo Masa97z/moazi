@@ -78,7 +78,7 @@ async function loadPosts(reset) {
   more.classList.toggle('hidden', st.offset >= r.total);
 }
 
-period = renderPeriodPicker(periodBox, () => { loadSummary(); loadPosts(true); });
+period = renderPeriodPicker(periodBox, () => { loadSummary(); loadPosts(true); }, 'postsPeriod', 'today', PERIODS.filter(([k]) => k !== 'all'));
 let t;
 [group, sort].forEach((el) => el.onchange = () => { if (el === group) st.account = ''; loadPosts(true); });
 more.onclick = () => loadPosts(false);
