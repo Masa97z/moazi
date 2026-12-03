@@ -406,32 +406,28 @@ const AR_DATE = (d) => new Date(d + 'T00:00:00').toLocaleDateString('ar-IQ', { d
 const briefingPeriod = (b) => (b.date_from === b.date_to ? AR_DATE(b.date_from) : `${AR_DATE(b.date_from)} — ${AR_DATE(b.date_to)}`);
 function briefingCardHTML(c, i) {
   const pts = (arr, dot) => arr.length ? `<ul class="space-y-1">${arr.map((x) => `<li class="flex gap-2 leading-7"><span class="mt-2.5 w-1.5 h-1.5 rounded-full ${dot} shrink-0"></span><span class="min-w-0 break-words">${esc(x)}</span></li>`).join('')}</ul>` : '<span class="text-slate-400">—</span>';
-  const row = (label, arr, cls, dot) => `
-    <div class="flex flex-col sm:flex-row gap-1.5 sm:gap-3">
-      <span class="self-start shrink-0 sm:w-28 h-fit inline-flex items-center justify-center gap-1 px-3 py-1 rounded-full text-sm font-extrabold ${cls}">${label}</span>
-      <div class="flex-1 min-w-0">${pts(arr, dot)}</div>
-    </div>`;
+  const row = (arr, box, dot) => arr.length ? `<div class="rounded-xl border-s-4 px-3 sm:px-4 py-2 text-[17px] ${box}">${pts(arr, dot)}</div>` : '';
   const pubs = c.publishers || [];
   return `
   <article class="bg-white rounded-2xl border-2 border-brand-100 shadow-sm p-4 sm:p-5 space-y-4">
-    <header class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-      <h2 class="flex items-start gap-2 font-extrabold text-xl sm:text-2xl text-brand-800 leading-snug min-w-0">
-        <span class="mt-0.5 w-7 h-7 rounded-full bg-gold-500 text-white text-sm flex items-center justify-center shrink-0">${i + 1}</span>
-        <span class="min-w-0 break-words">${esc(c.title) || 'بدون عنوان'}</span>
-      </h2>
-      ${pubs.length ? `<aside class="sm:max-w-[42%] shrink-0 rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
-        <div class="text-[11px] font-bold text-slate-500 mb-1">📣 أبرز الناشرين</div>
-        <div class="flex flex-wrap gap-1">${pubs.map((x) => `<span class="text-xs px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700">${esc(x)}</span>`).join('')}</div>
+    <div class="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-5">
+      <div class="flex-1 min-w-0 space-y-3">
+        <h2 class="flex items-start gap-2 font-extrabold text-xl sm:text-2xl text-brand-800 leading-snug min-w-0">
+          <span class="mt-0.5 w-7 h-7 rounded-full bg-gold-500 text-white text-sm flex items-center justify-center shrink-0">${i + 1}</span>
+          <span class="min-w-0 break-words">${esc(c.title) || 'بدون عنوان'}</span>
+        </h2>
+        ${row(c.supporters || [], 'bg-emerald-50 border-emerald-600 text-emerald-950', 'bg-emerald-600')}
+        ${row(c.opponents || [], 'bg-rose-50 border-rose-600 text-rose-950', 'bg-rose-600')}
+      </div>
+      ${pubs.length ? `<aside class="sm:w-[30%] sm:min-w-[180px] shrink-0 rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
+        <div class="text-sm font-bold text-slate-500 mb-1">📣 أبرز الناشرين</div>
+        <ol class="space-y-1">${pubs.map((x, n) => `<li class="flex gap-2 text-base font-bold text-slate-800 leading-7"><span class="text-gold-600 shrink-0">${n + 1}.</span><span class="min-w-0 break-words">${esc(x)}</span></li>`).join('')}</ol>
       </aside>` : ''}
-    </header>
-    <div class="space-y-3">
-      ${row('✓ المؤيدون', c.supporters || [], 'bg-emerald-600 text-white', 'bg-emerald-600')}
-      ${row('✕ المعارضون', c.opponents || [], 'bg-rose-600 text-white', 'bg-rose-600')}
     </div>
     <div class="border-t border-dashed border-gold-300 pt-3">
       <div class="flex flex-col sm:flex-row gap-1.5 sm:gap-3">
         <span class="self-start shrink-0 sm:w-28 h-fit inline-flex items-center justify-center px-3 py-1 rounded-full text-sm font-extrabold bg-gold-500 text-white">✦ رأي المركز</span>
-        <p class="flex-1 min-w-0 leading-8 whitespace-pre-line break-words text-slate-800">${esc(c.opinion) || '<span class="text-slate-400">—</span>'}</p>
+        <p class="flex-1 min-w-0 leading-8 text-[17px] whitespace-pre-line break-words text-slate-800">${esc(c.opinion) || '<span class="text-slate-400">—</span>'}</p>
       </div>
     </div>
   </article>`;
