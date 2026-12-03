@@ -158,14 +158,14 @@ function renderAccList() {
           <a href="${esc(a.url)}" target="_blank" rel="noopener" class="font-bold hover:text-brand-700" dir="ltr">${esc(accLabel(a))}</a>
           <span class="text-xs text-slate-500">${esc(a.group_name)}</span>
         </div>
-        <div class="text-xs text-slate-600 mt-0.5">${fmt(a.followers)} متابع · ${fmt(a.stored_posts)} منشور محفوظ${a.last_success_at ? ' · آخر جلب ناجح ' + timeAgo(a.last_success_at) : ' · لم يُجلب بنجاح بعد'}</div>
+        <div class="text-xs text-slate-600 mt-0.5">${LINK_ONLY.includes(a.platform) ? '🔗 رابط فقط: ' + NO_DATA : `${fmt(a.followers)} متابع · ${fmt(a.stored_posts)} منشور محفوظ${a.last_success_at ? ' · آخر جلب ناجح ' + timeAgo(a.last_success_at) : ' · لم يُجلب بنجاح بعد'}`}</div>
         ${a.source ? `<div class="text-[11px] text-slate-500 mt-0.5">المصدر: ${esc(SOURCE_NAMES[a.source.split(':')[0]] || a.source)}</div>` : ''}
         ${a.scraper_at ? `<div class="text-[11px] mt-0.5 ${a.scraper_error ? 'text-amber-700' : 'text-brand-700'}">🕷️ السحب المجاني: ${a.scraper_error ? esc(a.scraper_error) : 'نجح'} · ${timeAgo(a.scraper_at)}</div>` : ''}
         ${a.note ? `<div class="text-xs text-amber-700 mt-1">ℹ️ ${esc(a.note)}</div>` : ''}
         ${a.last_error ? `<div class="text-xs text-rose-600 mt-1">⚠️ ${esc(a.last_error)}</div>
           <details class="text-[11px] text-slate-400 mt-0.5"><summary class="cursor-pointer select-none">التفاصيل التقنية</summary><div class="break-all mt-1" dir="ltr">${esc(a.last_error_detail || '')}</div></details>` : ''}
       </div>
-      <button onclick="startRefresh('?account=${a.id}')" class="text-xs px-2 py-1 rounded-lg border border-slate-300 hover:bg-slate-50 shrink-0">تحديث</button>
+      ${LINK_ONLY.includes(a.platform) ? '' : `<button onclick="startRefresh('?account=${a.id}')" class="text-xs px-2 py-1 rounded-lg border border-slate-300 hover:bg-slate-50 shrink-0">تحديث</button>`}
     </div>`).join('') || '<p class="text-slate-500 text-sm">لا توجد حسابات</p>';
 }
 onlyErr.onchange = renderAccList;

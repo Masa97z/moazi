@@ -62,7 +62,7 @@ async function loadSummary() {
       <div class="text-xl sm:text-2xl font-extrabold mt-1 text-brand-700">${fmt(v || 0)}</div>
     </div>`).join('');
   const byP = Object.fromEntries(s.byPlatform.map((r) => [r.platform, r.posts]));
-  platformTabs.innerHTML = [['', 'الكل', t.posts], ...Object.keys(PLATFORMS).map((k) => [k, PLATFORMS[k].name, byP[k] || 0])]
+  platformTabs.innerHTML = [['', 'الكل', t.posts], ...Object.keys(PLATFORMS).filter((k) => !LINK_ONLY.includes(k)).map((k) => [k, PLATFORMS[k].name, byP[k] || 0])]
     .map(([k, n, c]) => `<button data-p="${k}" class="ptab flex items-center gap-1.5 px-3 py-1.5 rounded-full border whitespace-nowrap ${st.platform === k ? 'bg-brand-600 text-white border-brand-600' : 'bg-white border-slate-300'}">
       ${k ? badge(k, 'w-5 h-5 text-[9px]') : ''}${n}<span class="opacity-70 text-xs">(${fmt(c)})</span></button>`).join('');
   document.querySelectorAll('.ptab').forEach((b) => b.onclick = () => { st.platform = b.dataset.p; loadSummary(); loadPosts(true); });

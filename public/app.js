@@ -11,7 +11,14 @@ const PLATFORMS = {
   instagram: { name: 'انستغرام', color: 'bg-gradient-to-tr from-yellow-400 via-pink-500 to-purple-600', ring: 'ring-pink-200', short: 'IG' },
   tiktok:    { name: 'تيك توك',  color: 'bg-black',       ring: 'ring-slate-300',  short: 'TT' },
   telegram:  { name: 'تيليجرام', color: 'bg-sky-500',     ring: 'ring-sky-200',    short: 'TG' },
+  threads:   { name: 'ثريدز',    color: 'bg-neutral-800', ring: 'ring-slate-300',  short: '@' },
+  x:         { name: 'إكس',      color: 'bg-neutral-900', ring: 'ring-slate-300',  short: 'X' },
+  snapchat:  { name: 'سناب شات', color: 'bg-yellow-400',  ring: 'ring-yellow-200', short: 'SC' },
+  website:   { name: 'موقع',     color: 'bg-slate-500',   ring: 'ring-slate-200',  short: 'WEB' },
 };
+// منصات تُعرض كرابط فقط لأنه لا يمكن جلب بياناتها
+const LINK_ONLY = ['threads', 'x', 'snapchat', 'website'];
+const NO_DATA = 'لا يمكن جلب المعلومات';
 
 const fmt = (n) => {
   if (n === null || n === undefined) return '—';

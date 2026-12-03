@@ -106,7 +106,8 @@ export async function syncAccount(acc, opts = {}) {
 
 export async function syncAll({ accountId, platform } = {}) {
   if (state.running) return { alreadyRunning: true };
-  let sql = 'SELECT * FROM accounts WHERE active=1';
+  // منصات الروابط فقط (ثريدز، إكس، سناب، المواقع) لا تُجلب
+  let sql = `SELECT * FROM accounts WHERE active=1 AND platform IN ('youtube','facebook','instagram','tiktok','telegram')`;
   const args = [];
   if (accountId) { sql += ' AND id=?'; args.push(accountId); }
   if (platform) { sql += ' AND platform=?'; args.push(platform); }

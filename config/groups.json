@@ -28,6 +28,10 @@
         {
           "platform": "youtube",
           "url": "https://www.youtube.com/@iraqsic"
+        },
+        {
+          "platform": "threads",
+          "url": "https://www.threads.com/@iraqsic"
         }
       ]
     },
@@ -52,6 +56,10 @@
         {
           "platform": "tiktok",
           "url": "https://www.tiktok.com/@shia.news.tv"
+        },
+        {
+          "platform": "threads",
+          "url": "https://www.threads.com/@shia.news.tv"
         }
       ]
     },
@@ -76,6 +84,10 @@
         {
           "platform": "instagram",
           "url": "https://www.instagram.com/shiaplus.iq"
+        },
+        {
+          "platform": "threads",
+          "url": "https://www.threads.com/@shiaplus.iq"
         }
       ]
     },
@@ -144,6 +156,10 @@
         {
           "platform": "facebook",
           "url": "https://www.facebook.com/profile.php?id=61574094275586"
+        },
+        {
+          "platform": "threads",
+          "url": "https://www.threads.com/@al.sistanii"
         }
       ]
     },
@@ -164,6 +180,10 @@
         {
           "platform": "tiktok",
           "url": "https://www.tiktok.com/@irth.a8"
+        },
+        {
+          "platform": "threads",
+          "url": "https://www.threads.com/@irth.a8"
         }
       ]
     },
@@ -260,6 +280,11 @@
         {
           "platform": "telegram",
           "url": "https://t.me/mah7atat"
+        },
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/share/1EHXUtFeEy",
+          "note": "رابط فيسبوك ثاني من دليل المنصات"
         }
       ]
     },
@@ -401,6 +426,10 @@
         {
           "platform": "facebook",
           "url": "https://www.facebook.com/share/1EGn1HehcT"
+        },
+        {
+          "platform": "snapchat",
+          "url": "https://www.snapchat.com/add/wissamkhoen"
         }
       ]
     },
@@ -521,6 +550,26 @@
         {
           "platform": "facebook",
           "url": "https://www.facebook.com/profile.php?id=61592241099938"
+        }
+      ]
+    },
+    {
+      "slug": "elixir",
+      "name": "إكسير الحكمة",
+      "project": "written",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "telegram",
+          "url": "https://t.me/Elixirofwisdom"
+        },
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/share/1JfgiRDgyT"
+        },
+        {
+          "platform": "instagram",
+          "url": "https://www.instagram.com/exiralhekma"
         }
       ]
     },
@@ -664,6 +713,11 @@
       "project": "kalima",
       "logo_url": "",
       "accounts": [
+        {
+          "platform": "website",
+          "url": "https://kalimaiq.com",
+          "name": "kalimaiq.com"
+        },
         {
           "platform": "facebook",
           "url": "https://www.facebook.com/share/1FWjaaBzHk",

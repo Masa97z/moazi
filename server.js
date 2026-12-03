@@ -11,7 +11,7 @@ const { syncAll, state, apifyBlockedUntil } = await import('./src/sync.js');
 const { metaStatus } = await import('./src/fetchers/meta.js');
 const { friendly } = await import('./src/errors.js');
 const auth = await import('./src/auth.js');
-const { parseHandle } = await import('./src/util.js');
+const { parseHandle, LINK_ONLY } = await import('./src/util.js');
 const { getComments } = await import('./src/comments.js');
 
 seed();
@@ -76,7 +76,7 @@ const api = {
     const tz = Number.isFinite(+q.tz) ? Math.max(-840, Math.min(840, Math.round(+q.tz))) : 180;
     const len = q.granularity === 'month' ? 7 : 10;
     const bucket = `substr(datetime(p.published_at, '${tz >= 0 ? '+' : ''}${tz} minutes'),1,${len})`;
-    const accWhere = ['a.active=1'];
+    const accWhere = [`a.active=1 AND a.platform IN (${PLATFORMS.map((p) => `'${p}'`).join(',')})`];
     const accArgs = [];
     if (q.group) { accWhere.push('g.slug=?'); accArgs.push(q.group); }
     if (PLATFORMS.includes(q.platform)) { accWhere.push('a.platform=?'); accArgs.push(q.platform); }
@@ -169,7 +169,8 @@ const bad = (msg, status = 400) => { const e = new Error(msg); e.status = status
 const detectPlatform = (url) => {
   const h = (() => { try { return new URL(url).hostname.replace(/^www\.|^m\./, ''); } catch { return ''; } })();
   return { 'youtube.com': 'youtube', 'youtu.be': 'youtube', 'facebook.com': 'facebook', 'fb.com': 'facebook', 'instagram.com': 'instagram',
-    'tiktok.com': 'tiktok', 't.me': 'telegram', 'telegram.me': 'telegram' }[h] || null;
+    'tiktok.com': 'tiktok', 't.me': 'telegram', 'telegram.me': 'telegram', 'threads.net': 'threads', 'threads.com': 'threads',
+    'x.com': 'x', 'twitter.com': 'x', 'snapchat.com': 'snapchat' }[h] || (h.includes('.') ? 'website' : null);
 };
 const cleanUrl = (url) => { const u = new URL(url); if (!u.pathname.startsWith('/profile.php')) u.search = ''; u.hash = ''; return u.toString().replace(/\/$/, ''); };
 
@@ -212,7 +213,7 @@ const ADMIN = {
     const url = String(body.url || '').trim();
     if (!/^https?:\/\//i.test(url)) bad('الرابط يجب أن يبدأ بـ https://');
     const platform = body.platform || detectPlatform(url) || bad('لم أتعرف على المنصة من الرابط');
-    if (!PLATFORMS.includes(platform)) bad('منصة غير مدعومة');
+    if (!PLATFORMS.includes(platform) && !LINK_ONLY.includes(platform)) bad('منصة غير مدعومة');
     const clean = cleanUrl(url);
     const handle = parseHandle(platform, clean);
     // صفحة مستقلة: تُنشأ لها مجموعة خاصة باسمها
