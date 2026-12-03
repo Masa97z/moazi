@@ -263,11 +263,8 @@ function renderPeriodPicker(el, onChange, storeKey = 'period') {
   const st = { key: saved.key || 'all', from: saved.from || '', to: saved.to || '' };
   const draw = () => {
     el.innerHTML = `
-      <select data-sel class="sm:hidden w-full border border-slate-300 rounded-lg px-2 py-2 text-sm bg-white">
-        ${PERIODS.map(([k, n]) => `<option value="${k}" ${st.key === k ? 'selected' : ''}>📅 ${n}</option>`).join('')}
-      </select>
-      <div class="hidden sm:flex flex-wrap gap-1.5 text-xs sm:text-sm">
-        ${PERIODS.map(([k, n]) => `<button data-k="${k}" class="px-2.5 sm:px-3 py-1.5 rounded-full border whitespace-nowrap ${st.key === k ? 'bg-brand-600 text-white border-brand-600' : 'bg-white border-slate-300 hover:border-gold-400'}">${n}</button>`).join('')}
+      <div class="flex sm:flex-wrap gap-1.5 text-xs sm:text-sm overflow-x-auto no-scrollbar -mx-1 px-1 pb-0.5">
+        ${PERIODS.map(([k, n]) => `<button data-k="${k}" class="px-3 py-1.5 rounded-full border whitespace-nowrap shrink-0 ${st.key === k ? 'bg-brand-600 text-white border-brand-600 font-bold' : 'bg-white border-slate-300 hover:border-gold-400'}">${n}</button>`).join('')}
       </div>
       <div class="${st.key === 'custom' ? 'grid' : 'hidden'} grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 mt-2 text-sm">
         <label class="flex items-center gap-1 min-w-0">من <input type="date" data-f="from" value="${st.from}" class="min-w-0 w-full border border-slate-300 rounded-lg px-2 py-1.5"></label>
@@ -278,7 +275,6 @@ function renderPeriodPicker(el, onChange, storeKey = 'period') {
       if (st.key === 'custom' && !st.from) { st.from = ymd(addDays(new Date(), -29)); st.to = ymd(new Date()); }
       save(); draw();
     };
-    el.querySelector('select[data-sel]').onchange = (e) => pick(e.target.value);
     el.querySelectorAll('button[data-k]').forEach((b) => b.onclick = () => {
       st.key = b.dataset.k;
       if (st.key === 'custom' && !st.from) { st.from = ymd(addDays(new Date(), -29)); st.to = ymd(new Date()); }
@@ -300,6 +296,34 @@ function renderChips(el, items, current, onPick) {
   };
   draw();
 }
+
+// تحويل القوائم المنسدلة إلى جبس على الهاتف: <select data-chips> (أو data-chips="always" لكل الشاشات)
+const SELECT_VALUE = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+function chipify(sel) {
+  if (sel._chips) return;
+  const always = sel.dataset.chips === 'always';
+  const row = document.createElement('div');
+  row.className = `${always ? 'flex' : 'flex sm:hidden'} gap-1.5 overflow-x-auto no-scrollbar w-full basis-full col-span-full -mx-1 px-1 pb-0.5 text-sm`;
+  sel.classList.add(...(always ? ['hidden'] : ['max-sm:hidden']));
+  sel.after(row);
+  sel._chips = row;
+  const draw = () => {
+    row.innerHTML = [...sel.options].map((o) => `<button type="button" data-v="${esc(o.value)}" class="px-3 py-1.5 rounded-full border whitespace-nowrap shrink-0 ${o.value === SELECT_VALUE.get.call(sel) ? 'bg-brand-600 text-white border-brand-600 font-bold' : 'bg-white border-slate-300 text-slate-600'}">${esc(o.textContent.trim())}</button>`).join('');
+    row.querySelector('.bg-brand-600')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  };
+  row.onclick = (e) => {
+    const b = e.target.closest('button[data-v]'); if (!b) return;
+    SELECT_VALUE.set.call(sel, b.dataset.v); draw(); sel.dispatchEvent(new Event('change'));
+  };
+  Object.defineProperty(sel, 'value', { get: () => SELECT_VALUE.get.call(sel), set: (v) => { SELECT_VALUE.set.call(sel, v); draw(); } });
+  sel.addEventListener('change', draw);
+  new MutationObserver(draw).observe(sel, { childList: true, subtree: true });
+  draw();
+}
+document.addEventListener('DOMContentLoaded', () => {
+  document.head.insertAdjacentHTML('beforeend', '<style>.no-scrollbar{scrollbar-width:none}.no-scrollbar::-webkit-scrollbar{display:none}</style>');
+  document.querySelectorAll('select[data-chips]').forEach(chipify);
+});
 
 // ===== التعليقات =====
 async function openComments(p, refresh = false) {

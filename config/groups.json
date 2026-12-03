@@ -4,7 +4,6 @@
     "basra": "مشروع قنوات اليوتيوب وصفحاتها الموازية (فريق البصرة)",
     "written": "الإعلام الكتبي",
     "haqiqa": "مشروع منبر الحقيقة",
-    "baghdad": "فريق بغداد",
     "kalima": "موقع كلمة"
   },
   "groups": [
@@ -382,6 +381,30 @@
       ]
     },
     {
+      "slug": "mahdaoui",
+      "name": "الطبيب المهدوي (وسام خوين)",
+      "project": "written",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "instagram",
+          "url": "https://www.instagram.com/wissamkhoen"
+        },
+        {
+          "platform": "youtube",
+          "url": "https://www.youtube.com/@user-Mahdaoui"
+        },
+        {
+          "platform": "tiktok",
+          "url": "https://www.tiktok.com/@wissamkhoen"
+        },
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/share/1EGn1HehcT"
+        }
+      ]
+    },
+    {
       "slug": "sami-afandi",
       "name": "سامي افندي",
       "project": "written",
@@ -632,30 +655,6 @@
         {
           "platform": "instagram",
           "url": "https://www.instagram.com/bsamer_1"
-        }
-      ]
-    },
-    {
-      "slug": "mahdaoui",
-      "name": "الطبيب المهدوي (وسام خوين)",
-      "project": "baghdad",
-      "logo_url": "",
-      "accounts": [
-        {
-          "platform": "instagram",
-          "url": "https://www.instagram.com/wissamkhoen"
-        },
-        {
-          "platform": "youtube",
-          "url": "https://www.youtube.com/@user-Mahdaoui"
-        },
-        {
-          "platform": "tiktok",
-          "url": "https://www.tiktok.com/@wissamkhoen"
-        },
-        {
-          "platform": "facebook",
-          "url": "https://www.facebook.com/share/1EGn1HehcT"
         }
       ]
     },
