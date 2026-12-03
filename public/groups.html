@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<title>المجموعات | الفادي</title>
+<title>المنصات | الفادي</title>
 <meta charset="utf-8">
 <link rel="icon" href="./favicon.png">
 <meta name="theme-color" content="#0f6655">
@@ -14,19 +14,22 @@
 </head>
 <body class="bg-[#f8f6f1] text-slate-800 min-h-screen">
 <div id="nav"></div>
-<main class="max-w-7xl mx-auto px-3 sm:px-4 py-4 space-y-4">
+<main class="max-w-7xl mx-auto px-3 sm:px-4 py-4 space-y-3">
   <div class="flex flex-wrap items-center gap-2 justify-between">
-    <h1 class="text-xl sm:text-2xl font-extrabold">المجموعات والإحصائيات الشهرية</h1>
-    <div class="grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto">
-      <select id="project" class="w-full sm:w-auto sm:max-w-[260px] truncate border border-slate-300 rounded-lg px-2 py-2 text-sm bg-white"><option value="">كل المشاريع</option></select>
-      <select id="month" class="w-full sm:w-auto border border-slate-300 rounded-lg px-2 py-2 text-sm bg-white"></select>
-    </div>
+    <h1 class="text-xl sm:text-2xl font-extrabold">المنصات</h1>
+    <div id="scope" class="inline-flex bg-white border border-slate-300 rounded-full p-1 text-sm font-bold"></div>
   </div>
+  <div id="periods" class="flex flex-wrap gap-1.5"></div>
+  <p id="summary" class="text-sm text-slate-500"></p>
   <section id="cards" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></section>
 </main>
 <script>
 renderNav('./groups');
 let data;
+let period = localStorage.getItem('platformsPeriod') || '7d';
+if (!SHORT_PERIODS.some(([k]) => k === period)) period = '7d';
+let scope = localStorage.getItem('platformsScope') || 'public';
+const PRIVATE_SLUGS = ['bloggers']; // الخاصة: المدونون
 
 const delta = (cur, prev) => {
   if (!prev) return '';
@@ -34,65 +37,76 @@ const delta = (cur, prev) => {
   if (!isFinite(d) || Math.abs(d) < 0.5) return '';
   return `<span class="text-[11px] font-bold ${d > 0 ? 'text-brand-600' : 'text-rose-600'}">${d > 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(0)}%</span>`;
 };
+const followersOf = (a) => a.followers_month_end ?? a.followers;
 
-function card(g) {
-  const s = g.stats, p = g.previous;
-  const stat = (label, k, icon) => `
-    <div class="bg-brand-50/60 rounded-xl p-2.5">
-      <div class="text-[11px] text-slate-500">${icon} ${label}</div>
-      <div class="flex items-baseline gap-1.5"><span class="text-lg font-extrabold">${fmt(s[k])}</span>${delta(s[k], p[k])}</div>
-    </div>`;
-  const byP = Object.fromEntries(s.byPlatform.map((r) => [r.platform, r]));
+const platformRow = (a, label) => `
+  <a href="${esc(a.url)}" target="_blank" rel="noopener" class="flex items-center gap-2.5 py-2 px-2 -mx-2 rounded-xl hover:bg-brand-50 group">
+    ${badge(a.platform, 'w-8 h-8 text-[11px]')}
+    <span class="min-w-0 flex-1">
+      <span class="block font-bold text-sm">${PLATFORMS[a.platform]?.name || a.platform}</span>
+      <span class="block text-xs text-slate-500 truncate" dir="ltr" style="text-align:right">${esc(label ?? accLabel(a))}</span>
+    </span>
+    ${a.last_error ? `<span title="${esc(a.last_error)}" class="text-rose-500 text-xs">⚠️</span>` : ''}
+    <span class="text-left shrink-0"><span class="block font-extrabold text-brand-700">${fmt(followersOf(a))}</span><span class="block text-[11px] text-slate-400">متابع</span></span>
+    <span class="text-slate-300 group-hover:text-brand-600">↗</span>
+  </a>`;
+
+const statsRow = (s, p) => {
+  const it = (label, k) => `<div class="text-center"><div class="text-[11px] text-slate-500">${label}</div><div class="font-extrabold">${fmt(s[k])} ${delta(s[k], p?.[k])}</div></div>`;
+  return `<div class="grid grid-cols-3 gap-2 bg-brand-50/60 rounded-xl p-2">${it('المنشورات', 'posts')}${it('المشاهدات', 'views')}${it('التفاعل', 'engagement')}</div>`;
+};
+
+function card(title, sub, accounts, stats, prev, link) {
+  const total = accounts.reduce((t, a) => t + (followersOf(a) || 0), 0);
   return `
-  <article class="min-w-0 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-brand-600 p-3 sm:p-4 flex flex-col gap-4">
-    <header class="flex items-center gap-3">
-      <div class="w-14 h-14 rounded-2xl bg-brand-50 ring-2 ring-gold-300 overflow-hidden flex items-center justify-center shrink-0">
-        ${g.logo ? `<img src="${esc(g.logo)}" class="w-full h-full object-cover" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode('${esc(g.name).trim()[0] || '?'}'))">` : `<span class="text-2xl font-extrabold text-brand-700">${esc(g.name).trim()[0]}</span>`}
-      </div>
-      <div class="min-w-0 flex-1">
-        <h2 class="font-extrabold truncate">${esc(g.name)}</h2>
-        <div class="text-xs text-gold-700 truncate">${esc(g.project)}</div>
-        <div class="flex gap-1 mt-1.5">${g.platforms.map((x) => badge(x, 'w-5 h-5 text-[9px]')).join('')}</div>
-      </div>
+  <article class="min-w-0 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-brand-600 p-4 flex flex-col gap-3">
+    <header>
+      <h2 class="font-extrabold text-lg leading-snug">${esc(title)}</h2>
+      <div class="text-sm text-gold-700 font-bold">👥 ${fmt(total)} متابع${sub ? `<span class="text-slate-400 font-normal"> · ${esc(sub)}</span>` : ''}</div>
     </header>
-    <div class="grid grid-cols-3 gap-2">
-      ${stat('المتابعون', 'followers', '👥')}${stat('المنشورات', 'posts', '📝')}${stat('المشاهدات', 'views', '👁️')}
-      ${stat('الإعجابات', 'likes', '❤️')}${stat('التعليقات', 'comments', '💬')}${stat('التفاعل', 'engagement', '⚡')}
-    </div>
-    <ul class="divide-y divide-slate-100 text-sm">
-      ${g.accounts.map((a) => `
-        <li class="flex items-center gap-2 py-2">
-          ${badge(a.platform)}
-          <a href="${esc(a.url)}" target="_blank" rel="noopener" class="truncate flex-1 hover:text-brand-700" dir="ltr" style="text-align:right">${esc(accLabel(a))}</a>
-          ${a.last_error ? `<span title="${esc(a.last_error)}" class="text-rose-500 text-xs cursor-help">⚠️ خطأ</span>` : ''}
-          <span class="text-xs text-slate-500 whitespace-nowrap">${fmt(a.followers)} متابع</span>
-          <span class="text-xs text-slate-400 whitespace-nowrap">${fmt(byP[a.platform]?.posts || 0)} منشور</span>
-        </li>`).join('')}
-    </ul>
-    <a href="./?group=${g.slug}" class="mt-auto text-center text-sm text-brand-700 hover:underline">عرض منشورات المجموعة ←</a>
+    <div class="divide-y divide-slate-100">${accounts.map((a) => platformRow(a)).join('')}</div>
+    ${stats ? statsRow(stats, prev) : ''}
+    ${link ? `<a href="${link}" class="mt-auto text-center text-sm text-brand-700 hover:underline">عرض المنشورات ←</a>` : ''}
   </article>`;
 }
 
 function render() {
-  const list = data.groups.filter((g) => !project.value || g.project === project.value);
-  cards.innerHTML = list.map(card).join('') || '<p class="text-slate-500">لا توجد مجموعات</p>';
+  const priv = scope === 'private';
+  let html = '', n = 0, followers = 0;
+  for (const g of data.groups) {
+    const isPriv = PRIVATE_SLUGS.includes(g.slug);
+    if (priv && !isPriv) continue;
+    if (priv) {
+      // كل مدوّن في كارد خاص باسمه
+      for (const a of g.accounts) {
+        html += card(a.name || accLabel(a), '', [a], null, null, `./?account=${a.id}`);
+        n++; followers += followersOf(a) || 0;
+      }
+    } else {
+      html += card(g.name, g.accounts.length ? '' : 'لا توجد منصات', g.accounts, g.stats, g.previous, `./?group=${g.slug}`);
+      n++; followers += g.accounts.reduce((t, a) => t + (followersOf(a) || 0), 0);
+    }
+  }
+  summary.textContent = `${n} ${priv ? 'مدوّن' : 'مجموعة'} · ${fmt(followers)} متابع`;
+  cards.innerHTML = html || '<p class="text-slate-500">لا توجد نتائج</p>';
+}
+
+function drawScope() {
+  const scope_ = [['public', 'العامة'], ['private', 'الخاصة']];
+  document.getElementById('scope').innerHTML = scope_.map(([k, n]) => `<button data-s="${k}" class="px-4 py-1.5 rounded-full ${scope === k ? 'bg-brand-600 text-white' : 'text-slate-600'}">${n}</button>`).join('');
+  document.querySelectorAll('#scope button').forEach((b) => b.onclick = () => { scope = b.dataset.s; localStorage.setItem('platformsScope', scope); drawScope(); if (data) render(); });
 }
 
 async function load() {
-  data = await api('./api/groups?month=' + (month.value || ''));
+  const r = periodRange(period);
+  const qs = new URLSearchParams(periodParams(r)).toString();
+  data = await api('./api/groups?' + qs);
   render();
 }
 
-(async () => {
-  const months = await api('./api/months');
-  const now = new Date().toISOString().slice(0, 7);
-  if (!months.includes(now)) months.unshift(now);
-  month.innerHTML = months.map((m) => `<option value="${m}">${monthName(m)}</option>`).join('');
-  await load();
-  project.innerHTML += [...new Set(data.groups.map((g) => g.project))].map((p) => `<option>${esc(p)}</option>`).join('');
-})();
-month.onchange = load;
-project.onchange = render;
+drawScope();
+renderChips(periods, SHORT_PERIODS, period, (k) => { period = k; localStorage.setItem('platformsPeriod', k); load(); });
+load();
 window.onSyncDone = load;
 </script>
 </body>

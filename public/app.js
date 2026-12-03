@@ -55,7 +55,7 @@ async function renderNav(active) {
   ME = await api('./api/auth/me').catch(() => null);
   if (!ME) { location.href = './login'; return; }
   const isAdmin = ME.role === 'admin';
-  const ALL = [['posts', './', 'المنشورات', '📰'], ['stats', './stats', 'الإحصائيات', '📊'], ['groups', './groups', 'المجموعات', '🗂️'], ['accounts', './accounts', 'الحسابات', '📋']];
+  const ALL = [['groups', './groups', 'المنصات', '🗂️'], ['stats', './stats', 'الإحصائيات', '📊'], ['posts', './', 'المنشورات', '📰'], ['accounts', './briefing', 'الإحاطة', '📋']];
   const links = [...ALL.filter(([k]) => (ME.pages || []).includes(k)).map(([, h, t, i]) => [h, t, i]), ...(isAdmin ? [['./admin', 'الإدارة', '⚙️']] : [])];
   document.getElementById('nav').innerHTML = `
   <header class="bg-white/95 backdrop-blur border-b-2 border-gold-400 sticky top-0 z-30">
@@ -289,6 +289,16 @@ function renderPeriodPicker(el, onChange, storeKey = 'period') {
   const save = () => { localStorage.setItem(storeKey, JSON.stringify(st)); onChange(periodRange(st.key, st.from, st.to), st); };
   draw();
   return { range: () => periodRange(st.key, st.from, st.to), state: st };
+}
+
+// أزرار جبس للفترات القصيرة (تظهر جبس على الهاتف والحاسبة)
+const SHORT_PERIODS = [['today', 'اليوم'], ['yesterday', 'أمس'], ['7d', 'آخر 7 أيام'], ['30d', 'آخر 30 يوم']];
+function renderChips(el, items, current, onPick) {
+  const draw = () => {
+    el.innerHTML = items.map(([k, n]) => `<button data-k="${k}" class="px-3 py-1.5 rounded-full border text-sm whitespace-nowrap ${current === k ? 'bg-brand-600 text-white border-brand-600 font-bold' : 'bg-white border-slate-300 text-slate-600 hover:border-gold-400'}">${n}</button>`).join('');
+    el.querySelectorAll('button').forEach((b) => b.onclick = () => { current = b.dataset.k; draw(); onPick(current); });
+  };
+  draw();
 }
 
 // ===== التعليقات =====

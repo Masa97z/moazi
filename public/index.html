@@ -37,7 +37,7 @@
 
 <script>
 renderNav('./');
-const st = { platform: '', offset: 0, limit: 24 };
+const st = { platform: '', offset: 0, limit: 24, account: new URLSearchParams(location.search).get('account') || '' };
 const POSTS = {};
 
 let period;
@@ -95,6 +95,7 @@ async function loadPosts(reset) {
   const params = new URLSearchParams({ limit: st.limit, offset: st.offset, sort: sort.value });
   if (st.platform) params.set('platform', st.platform);
   if (group.value) params.set('group', group.value);
+  if (st.account) params.set('account', st.account);
   if (month.value) params.set('month', month.value);
   Object.entries(periodParams(period?.range())).forEach(([k, v]) => params.set(k, v));
   const r = await api('./api/posts?' + params);
@@ -102,13 +103,13 @@ async function loadPosts(reset) {
   posts.insertAdjacentHTML('beforeend', r.rows.map(postCard).join(''));
   st.offset += r.rows.length;
   count.textContent = r.total ? `${fmt(r.total)} منشور` : '';
-  if (!r.total && reset) posts.innerHTML = '<div class="col-span-full text-center text-slate-500 py-16">لا توجد منشورات بعد. اضغط "تحديث" لجلب البيانات، أو راجع صفحة <a class="text-brand-700 underline" href="./accounts">الحسابات</a>.</div>';
+  if (!r.total && reset) posts.innerHTML = '<div class="col-span-full text-center text-slate-500 py-16">لا توجد منشورات بعد. اضغط "تحديث" لجلب البيانات، أو راجع صفحة <a class="text-brand-700 underline" href="./groups">المنصات</a>.</div>';
   more.classList.toggle('hidden', st.offset >= r.total);
 }
 
 period = renderPeriodPicker(periodBox, () => { loadSummary(); loadPosts(true); });
 let t;
-[group, month, sort].forEach((el) => el.onchange = () => loadPosts(true));
+[group, month, sort].forEach((el) => el.onchange = () => { if (el === group) st.account = ''; loadPosts(true); });
 more.onclick = () => loadPosts(false);
 window.onSyncDone = () => { loadSummary(); loadPosts(true); };
 loadFilters().then(() => { const g = new URLSearchParams(location.search).get('group'); if (g) group.value = g; loadPosts(true); }); loadSummary();

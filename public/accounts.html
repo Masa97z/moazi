@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<title>الحسابات | الفادي</title>
+<title>الإحاطة | الفادي</title>
 <meta charset="utf-8">
 <link rel="icon" href="./favicon.png">
 <meta name="theme-color" content="#0f6655">
@@ -16,40 +16,83 @@
 <div id="nav"></div>
 <main class="max-w-7xl mx-auto px-3 sm:px-4 py-4 space-y-4">
   <div class="flex flex-wrap items-center gap-2 justify-between">
-    <h1 class="text-xl sm:text-2xl font-extrabold">الحسابات المرصودة</h1>
+    <h1 class="text-xl sm:text-2xl font-extrabold">الإحاطة</h1>
+    <button id="copyBtn" class="text-sm px-3 py-1.5 rounded-lg border border-gold-400 text-gold-700 hover:bg-gold-50">📋 نسخ الإحاطة كنص</button>
   </div>
-  <p id="lastRun" class="text-sm text-slate-500"></p>
-  <section id="list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2"></section>
+  <div id="periods" class="flex flex-wrap gap-1.5"></div>
+  <section id="totals" class="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3"></section>
+  <div class="grid lg:grid-cols-2 gap-4">
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 min-w-0">
+      <h2 class="font-extrabold mb-2">🔥 الأكثر تفاعلاً</h2>
+      <ol id="topPosts" class="divide-y divide-slate-100"></ol>
+    </section>
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 min-w-0">
+      <h2 class="font-extrabold mb-2">🗂️ نشاط المجموعات</h2>
+      <ul id="groupsList" class="divide-y divide-slate-100"></ul>
+    </section>
+  </div>
 </main>
 <script>
-renderNav('./accounts');
-let ACCS = [];
-function render() {
-  const rows = ACCS;
-  list.innerHTML = rows.map((a) => `
-    <div class="bg-white rounded-xl border border-slate-200 p-3 flex gap-3 items-center min-w-0">
-      ${a.avatar_url ? `<img src="${esc(a.avatar_url)}" class="w-10 h-10 rounded-full object-cover bg-slate-100 shrink-0" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{innerHTML:badge('${a.platform}','w-10 h-10 text-xs')}))">` : badge(a.platform, 'w-10 h-10 text-xs')}
-      <div class="min-w-0 flex-1 text-sm">
-        <div class="flex items-center gap-1.5 min-w-0">${badge(a.platform, 'w-4 h-4 text-[8px]')}
-          <a href="${esc(a.url)}" target="_blank" rel="noopener" class="font-bold truncate hover:text-brand-700" dir="ltr">${esc(accLabel(a))}</a></div>
-        <div class="text-xs text-slate-500 truncate">${esc(a.group_name)}</div>
-      </div>
-      <div class="text-left shrink-0 text-xs">
-        <div class="font-extrabold text-brand-700 text-sm">${fmt(a.followers)}</div><div class="text-slate-500">متابع</div>
-      </div>
-      <div class="text-left shrink-0 text-xs border-s border-slate-100 ps-3">
-        <div class="font-extrabold text-sm">${fmt(a.stored_posts)}</div><div class="text-slate-500">منشور</div>
-      </div>
-    </div>`).join('') || '<p class="text-slate-500">لا توجد نتائج</p>';
-}
+renderNav('./briefing');
+let period = localStorage.getItem('briefingPeriod') || 'today';
+if (!SHORT_PERIODS.some(([k]) => k === period)) period = 'today';
+const POSTS = {};
+let TEXT = '';
+
 async function load() {
-  const [s, accs] = await Promise.all([api('./api/status'), api('./api/accounts')]);
-  ACCS = accs;
-  lastRun.textContent = s.lastRun ? `آخر تحديث: ${timeAgo(s.lastRun.finished)} · ${accs.length} حساب` : `${accs.length} حساب`;
-  render();
+  const qs = new URLSearchParams(periodParams(periodRange(period))).toString();
+  const [s, best, g] = await Promise.all([
+    api('./api/summary?' + qs), api('./api/posts?sort=engagement&limit=10&' + qs), api('./api/groups?' + qs),
+  ]);
+  const t = s.totals, eng = (t.likes || 0) + (t.comments || 0) + (t.shares || 0);
+  const label = SHORT_PERIODS.find(([k]) => k === period)[1];
+  totals.innerHTML = [['📝 المنشورات', t.posts], ['👁️ المشاهدات', t.views], ['⚡ التفاعل', eng], ['👥 المتابعون', t.followers]].map(([l, v]) => `
+    <div class="bg-white rounded-2xl border border-slate-200 border-b-4 border-b-gold-400 p-3">
+      <div class="text-xs text-slate-500">${l}</div><div class="text-2xl font-extrabold text-brand-700 mt-1">${fmt(v || 0)}</div></div>`).join('');
+
+  best.rows.forEach((p) => POSTS[p.id] = p);
+  topList(best.rows);
+
+  const groups = g.groups.map((x) => ({ ...x, eng: x.stats.engagement })).sort((a, b) => b.stats.posts - a.stats.posts || b.eng - a.eng);
+  groupsList.innerHTML = groups.map((x) => `
+    <li class="flex items-center gap-2 py-2 text-sm">
+      <a href="./?group=${x.slug}" class="flex-1 min-w-0 truncate font-bold hover:text-brand-700">${esc(x.name)}</a>
+      ${x.stats.posts ? `<span class="text-xs text-slate-500 whitespace-nowrap">${fmt(x.stats.posts)} منشور</span><span class="text-xs font-bold text-brand-700 whitespace-nowrap w-16 text-left">⚡ ${fmt(x.eng)}</span>`
+        : '<span class="text-xs text-rose-600 bg-rose-50 rounded-full px-2 py-0.5">لم تنشر</span>'}
+    </li>`).join('');
+
+  const silent = groups.filter((x) => !x.stats.posts && x.accounts.length);
+  TEXT = [`إحاطة الفادي — ${label}`, '',
+    `المنشورات: ${fmt(t.posts || 0)} · المشاهدات: ${fmt(t.views || 0)} · التفاعل: ${fmt(eng)} · المتابعون: ${fmt(t.followers || 0)}`, '',
+    'الأكثر تفاعلاً:', ...best.rows.map((p, i) => `${i + 1}. ${p.group_name} (${PLATFORMS[p.platform]?.name}) — ⚡${fmt(p.engagement)} 👁️${fmt(p.views ?? 0)}\n${p.url}`), '',
+    'المجموعات الأنشط:', ...groups.filter((x) => x.stats.posts).slice(0, 10).map((x) => `• ${x.name}: ${x.stats.posts} منشور، تفاعل ${fmt(x.eng)}`),
+    ...(silent.length ? ['', 'لم تنشر:', silent.map((x) => x.name).join('، ')] : []),
+  ].join('\n');
 }
-window.onSyncDone = load;
+
+function topList(rows) {
+  document.getElementById("topPosts").innerHTML = rows.map((p, i) => `
+    <li class="flex gap-2 py-2.5 items-start">
+      <span class="w-6 h-6 rounded-full bg-gold-100 text-gold-800 text-xs font-extrabold flex items-center justify-center shrink-0">${i + 1}</span>
+      ${badge(p.platform)}
+      <div class="min-w-0 flex-1 text-sm">
+        <a href="${esc(p.url)}" target="_blank" rel="noopener" class="line-clamp-2 hover:text-brand-700">${esc(p.text) || '<span class="text-slate-400">بدون نص</span>'}</a>
+        <div class="text-xs text-slate-500 truncate">${esc(p.group_name)} · ${timeAgo(p.published_at)}</div>
+      </div>
+      <div class="text-xs text-left shrink-0 space-y-0.5">
+        <div class="font-extrabold text-brand-700">⚡ ${fmt(p.engagement)}</div>
+        ${p.platform !== 'telegram' ? `<button onclick="openComments(POSTS[${p.id}])" class="text-brand-700 hover:underline">💬 ${fmt(p.comments ?? 0)}</button>` : ''}
+      </div>
+    </li>`).join('') || '<li class="text-slate-500 text-sm py-4">لا توجد منشورات في هذه الفترة</li>';
+}
+
+copyBtn.onclick = async () => {
+  try { await navigator.clipboard.writeText(TEXT); toast('تم نسخ الإحاطة ✅'); }
+  catch { const ta = Object.assign(document.createElement('textarea'), { value: TEXT }); document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('تم نسخ الإحاطة ✅'); }
+};
+renderChips(periods, SHORT_PERIODS, period, (k) => { period = k; localStorage.setItem('briefingPeriod', k); load(); });
 load();
+window.onSyncDone = load;
 </script>
 </body>
 </html>

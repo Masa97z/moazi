@@ -85,7 +85,7 @@
 <script>
 renderNav('./admin');
 const SOURCE_NAMES = { 'youtube-api': 'YouTube API', 'meta-graph': 'Meta Graph', apify: 'Apify', scraper: 'السحب المجاني', 'telegram-web': 'تيليجرام (صفحة عامة)' };
-const PAGE_NAMES = { posts: 'المنشورات', stats: 'الإحصائيات', groups: 'المجموعات', accounts: 'الحسابات' };
+const PAGE_NAMES = { groups: 'المنصات', stats: 'الإحصائيات', posts: 'المنشورات', accounts: 'الإحاطة' };
 const PERM_HELP = { pages_show_list: 'عرض الصفحات التي تديرها', pages_read_engagement: 'قراءة منشورات وتفاعل الصفحات', instagram_basic: 'قراءة حساب انستغرام' };
 const ok = (fn) => async (...a) => { try { await fn(...a); } catch (e) { toast('⚠️ ' + e.message); } };
 

@@ -102,7 +102,14 @@ const api = {
 
   'GET /api/groups': (q) => {
     const month = /^\d{4}-\d{2}$/.test(q.month || '') ? q.month : new Date().toISOString().slice(0, 7);
-    const cur = monthRange(month), prev = monthRange(prevMonth(month));
+    let cur = monthRange(month), prev = monthRange(prevMonth(month));
+    // فترة مخصصة (?from=&to=) مع مقارنة بالفترة السابقة بنفس الطول
+    const pf = periodFilter(q);
+    if (pf.from && pf.to) {
+      const len = new Date(pf.to) - new Date(pf.from);
+      cur = { start: pf.from, end: pf.to };
+      prev = { start: new Date(new Date(pf.from) - len).toISOString(), end: pf.from };
+    }
     const groups = db.prepare('SELECT * FROM groups ORDER BY sort').all();
     const accs = db.prepare(`SELECT id, group_id, platform, handle, url, name, avatar_url, followers, last_fetched_at, source
       FROM accounts WHERE active=1 ORDER BY id`).all();
@@ -115,11 +122,11 @@ const api = {
     const sum = (rows) => rows.reduce((t, r) => ({ posts: t.posts + r.posts, views: t.views + r.views, likes: t.likes + r.likes, comments: t.comments + r.comments, shares: t.shares + r.shares }),
       { posts: 0, views: 0, likes: 0, comments: 0, shares: 0 });
     return {
-      month,
+      month, from: cur.start, to: cur.end,
       groups: groups.map((g) => {
         const accounts = accs.filter((a) => a.group_id === g.id).map((a) => ({
           ...a,
-          followers_month_end: followersAt.get(a.id, cur.end.slice(0, 10))?.followers ?? null,
+          followers_month_end: pf.from ? null : followersAt.get(a.id, cur.end.slice(0, 10))?.followers ?? null,
           followers_prev_end: followersAt.get(a.id, prev.end.slice(0, 10))?.followers ?? null,
         }));
         const byPlatform = statSql.all(g.id, cur.start, cur.end);
@@ -311,11 +318,11 @@ add(api, 'user');
 const ADMIN_ONLY_QUERY = (route, q) => route === 'POST /api/refresh' && q.account;
 // كل API عادي يحتاج صلاحية صفحة واحدة على الأقل من القائمة
 const API_PAGES = {
-  'GET /api/posts': ['posts'], 'GET /api/posts/:id/comments': ['posts'], 'GET /api/summary': ['posts'], 'GET /api/months': ['posts', 'groups', 'stats'],
-  'GET /api/stats': ['stats'], 'GET /api/groups': ['groups', 'posts', 'stats'], 'GET /api/accounts': ['accounts'],
+  'GET /api/posts': ['posts', 'accounts'], 'GET /api/posts/:id/comments': ['posts'], 'GET /api/summary': ['posts', 'accounts'], 'GET /api/months': ['posts', 'groups', 'stats'],
+  'GET /api/stats': ['stats'], 'GET /api/groups': ['groups', 'posts', 'stats', 'accounts'], 'GET /api/accounts': ['accounts'],
 };
 const FILE_PAGE = { '/index.html': 'posts', '/stats.html': 'stats', '/groups.html': 'groups', '/accounts.html': 'accounts' };
-const PAGE_URL = { posts: './', stats: './stats', groups: './groups', accounts: './accounts' };
+const PAGE_URL = { posts: './', stats: './stats', groups: './groups', accounts: './briefing' };
 
 async function readBody(req) {
   if (req.method === 'GET' || req.method === 'HEAD') return {};
@@ -329,7 +336,7 @@ async function readBody(req) {
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
 const PUBLIC_FILES = new Set(['/login.html', '/app.js', '/logo.png', '/favicon.png']);
-const PAGES = { '/': '/index.html', '/groups': '/groups.html', '/accounts': '/accounts.html', '/stats': '/stats.html', '/admin': '/admin.html', '/login': '/login.html' };
+const PAGES = { '/': '/index.html', '/groups': '/groups.html', '/accounts': '/accounts.html', '/briefing': '/accounts.html', '/stats': '/stats.html', '/admin': '/admin.html', '/login': '/login.html' };
 
 const json = (res, status, data) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(data)); };
 
