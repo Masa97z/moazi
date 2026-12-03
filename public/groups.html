@@ -16,19 +16,16 @@
 <div id="nav"></div>
 <main class="max-w-7xl mx-auto px-3 sm:px-4 py-4 space-y-3">
   <div id="scope" class="grid grid-cols-2 bg-white border border-slate-200 rounded-2xl p-1.5 gap-1.5 text-base sm:text-lg font-extrabold"></div>
-  <div id="periods" class="flex flex-wrap gap-1.5"></div>
   <p id="summary" class="text-sm text-slate-500"></p>
   <section id="cards" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></section>
 </main>
 <script>
 renderNav('./groups');
 let data;
-let period = localStorage.getItem('platformsPeriod') || '7d';
-period = validPeriod(period, '7d');
 let scope = localStorage.getItem('platformsScope') || 'public';
 const PRIVATE_SLUGS = ['bloggers', 'mahdaoui']; // الخاصة: المدونون (bloggers كل حساب كارد، والبقية كارد واحد للمدوّن)
 
-const followersOf = (a) => a.followers_month_end ?? a.followers;
+const followersOf = (a) => a.followers ?? a.followers_month_end;
 
 const platformRow = (a, label) => `
   <a href="${esc(a.url)}" target="_blank" rel="noopener" class="flex items-center gap-2.5 py-2 px-2 -mx-2 rounded-xl hover:bg-brand-50 group">
@@ -44,15 +41,11 @@ const platformRow = (a, label) => `
 
 function card(title, sub, accounts, link) {
   const total = accounts.reduce((t, a) => t + (followersOf(a) || 0), 0);
-  // تغيّر المتابعين خلال الفترة المختارة (من لقطات المتابعين اليومية)
-  const withPrev = accounts.filter((a) => a.followers_prev_end != null && followersOf(a) != null);
-  const diff = withPrev.reduce((t, a) => t + followersOf(a) - a.followers_prev_end, 0);
-  const diffTag = period !== 'all' && withPrev.length && diff ? `<span class="text-xs font-bold ${diff > 0 ? 'text-brand-600' : 'text-rose-600'}" dir="ltr">${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff))}</span>` : '';
   return `
   <article class="min-w-0 bg-white rounded-2xl border border-slate-200 border-t-4 border-t-brand-600 p-4 flex flex-col gap-3">
     <header>
       <h2 class="font-extrabold text-lg leading-snug">${esc(title)}</h2>
-      <div class="text-sm text-gold-700 font-bold">👥 ${fmt(total)} متابع ${diffTag}${sub ? `<span class="text-slate-400 font-normal"> · ${esc(sub)}</span>` : ''}</div>
+      <div class="text-sm text-gold-700 font-bold">👥 ${fmt(total)} متابع${sub ? `<span class="text-slate-400 font-normal"> · ${esc(sub)}</span>` : ''}</div>
     </header>
     <div class="divide-y divide-slate-100">${accounts.map((a) => platformRow(a)).join('')}</div>
   </article>`;
@@ -89,14 +82,11 @@ function drawScope() {
 }
 
 async function load() {
-  const r = periodRange(period);
-  const qs = new URLSearchParams(periodParams(r)).toString();
-  data = await api('./api/groups?' + qs);
+  data = await api('./api/groups');
   render();
 }
 
 drawScope();
-renderChips(periods, SHORT_PERIODS, period, (k) => { period = k; localStorage.setItem('platformsPeriod', k); load(); });
 load();
 window.onSyncDone = load;
 </script>
