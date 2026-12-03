@@ -14,84 +14,40 @@
 </head>
 <body class="bg-[#f8f6f1] text-slate-800 min-h-screen">
 <div id="nav"></div>
-<main class="max-w-7xl mx-auto px-3 sm:px-4 py-4 space-y-4">
+<main class="max-w-6xl mx-auto px-3 sm:px-4 py-4 space-y-4">
   <div class="flex flex-wrap items-center gap-2 justify-between">
     <h1 class="text-xl sm:text-2xl font-extrabold">الإحاطة</h1>
-    <button id="copyBtn" class="text-sm px-3 py-1.5 rounded-lg border border-gold-400 text-gold-700 hover:bg-gold-50">📋 نسخ الإحاطة كنص</button>
+    <div id="editLinks" class="flex gap-2"></div>
   </div>
-  <div id="periods" class="flex flex-wrap gap-1.5"></div>
-  <section id="totals" class="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3"></section>
-  <div class="grid lg:grid-cols-2 gap-4">
-    <section class="bg-white rounded-2xl border border-slate-200 p-4 min-w-0">
-      <h2 class="font-extrabold mb-2">🔥 الأكثر تفاعلاً</h2>
-      <ol id="topPosts" class="divide-y divide-slate-100"></ol>
-    </section>
-    <section class="bg-white rounded-2xl border border-slate-200 p-4 min-w-0">
-      <h2 class="font-extrabold mb-2">🗂️ نشاط المجموعات</h2>
-      <ul id="groupsList" class="divide-y divide-slate-100"></ul>
-    </section>
-  </div>
+  <div id="periods"></div>
+  <div id="periodTitle"></div>
+  <section id="cards" class="space-y-4"></section>
 </main>
 <script>
-renderNav('./briefing');
-let period = localStorage.getItem('briefingPeriod') || 'today';
-period = validPeriod(period, 'today');
-let TEXT = '';
-
-async function load() {
-  const qs = new URLSearchParams(periodParams(periodRange(period))).toString();
-  const [s, best, g] = await Promise.all([
-    api('./api/summary?' + qs), api('./api/posts?sort=engagement&limit=10&' + qs), api('./api/groups?' + qs),
-  ]);
-  const t = s.totals, eng = (t.likes || 0) + (t.comments || 0) + (t.shares || 0);
-  const label = SHORT_PERIODS.find(([k]) => k === period)[1];
-  totals.innerHTML = [['📝 المنشورات', t.posts], ['👁️ المشاهدات', t.views], ['⚡ التفاعل', eng], ['👥 المتابعون', t.followers]].map(([l, v]) => `
-    <div class="bg-white rounded-2xl border border-slate-200 border-b-4 border-b-gold-400 p-3">
-      <div class="text-xs text-slate-500">${l}</div><div class="text-2xl font-extrabold text-brand-700 mt-1">${fmt(v || 0)}</div></div>`).join('');
-
-  best.rows.forEach((p) => POSTS[p.id] = p);
-  topList(best.rows);
-
-  const groups = g.groups.map((x) => ({ ...x, eng: x.stats.engagement })).sort((a, b) => b.stats.posts - a.stats.posts || b.eng - a.eng);
-  groupsList.innerHTML = groups.map((x) => `
-    <li class="flex items-center gap-2 py-2 text-sm">
-      <a href="./?group=${x.slug}" class="flex-1 min-w-0 truncate font-bold hover:text-brand-700">${esc(x.name)}</a>
-      ${x.stats.posts ? `<span class="text-xs text-slate-500 whitespace-nowrap">${fmt(x.stats.posts)} منشور</span><span class="text-xs font-bold text-brand-700 whitespace-nowrap w-16 text-left">⚡ ${fmt(x.eng)}</span>`
-        : '<span class="text-xs text-rose-600 bg-rose-50 rounded-full px-2 py-0.5">لم تنشر</span>'}
-    </li>`).join('');
-
-  const silent = groups.filter((x) => !x.stats.posts && x.accounts.length);
-  TEXT = [`إحاطة الفادي — ${label}`, '',
-    `المنشورات: ${fmt(t.posts || 0)} · المشاهدات: ${fmt(t.views || 0)} · التفاعل: ${fmt(eng)} · المتابعون: ${fmt(t.followers || 0)}`, '',
-    'الأكثر تفاعلاً:', ...best.rows.map((p, i) => `${i + 1}. ${p.group_name} (${PLATFORMS[p.platform]?.name}) — ⚡${fmt(p.engagement)} 👁️${fmt(p.views ?? 0)}\n${p.url}`), '',
-    'المجموعات الأنشط:', ...groups.filter((x) => x.stats.posts).slice(0, 10).map((x) => `• ${x.name}: ${x.stats.posts} منشور، تفاعل ${fmt(x.eng)}`),
-    ...(silent.length ? ['', 'لم تنشر:', silent.map((x) => x.name).join('، ')] : []),
-  ].join('\n');
-}
-
-function topList(rows) {
-  document.getElementById("topPosts").innerHTML = rows.map((p, i) => `
-    <li class="flex gap-2 py-2.5 items-start">
-      <span class="w-6 h-6 rounded-full bg-gold-100 text-gold-800 text-xs font-extrabold flex items-center justify-center shrink-0">${i + 1}</span>
-      ${badge(p.platform)}
-      <div class="min-w-0 flex-1 text-sm">
-        <a href="${esc(p.url)}" target="_blank" rel="noopener" class="line-clamp-2 hover:text-brand-700">${esc(p.text) || '<span class="text-slate-400">بدون نص</span>'}</a>
-        <div class="text-xs text-slate-500 truncate">${esc(p.group_name)} · ${timeAgo(p.published_at)}</div>
-      </div>
-      <div class="text-xs text-left shrink-0 space-y-0.5">
-        <div class="font-extrabold text-brand-700">⚡ ${fmt(p.engagement)}</div>
-        ${p.platform !== 'telegram' ? `<button onclick="openComments(POSTS[${p.id}])" class="text-brand-700 hover:underline">💬 ${fmt(p.comments ?? 0)}</button>` : ''}
-      </div>
-    </li>`).join('') || '<li class="text-slate-500 text-sm py-4">لا توجد منشورات في هذه الفترة</li>';
-}
-
-copyBtn.onclick = async () => {
-  try { await navigator.clipboard.writeText(TEXT); toast('تم نسخ الإحاطة ✅'); }
-  catch { const ta = Object.assign(document.createElement('textarea'), { value: TEXT }); document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('تم نسخ الإحاطة ✅'); }
-};
-renderChips(periods, SHORT_PERIODS, period, (k) => { period = k; localStorage.setItem('briefingPeriod', k); load(); });
-load();
-window.onSyncDone = load;
+(async () => {
+  await renderNav('./briefing');
+  const canEdit = (ME?.pages || []).includes('briefing_edit');
+  const list = await api('./api/briefings');
+  if (!list.length) {
+    cards.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500">لا توجد إحاطة بعد${canEdit ? '. <a href="./briefing-edit" class="text-brand-700 font-bold underline">أضف أول إحاطة</a>' : ''}</div>`;
+    return;
+  }
+  const want = +new URLSearchParams(location.search).get('id');
+  let cur = list.some((b) => b.id === want) ? want : list[0].id;
+  const items = list.map((b) => [String(b.id), briefingPeriod(b)]);
+  renderChips(periods, items, String(cur), (k) => show(+k));
+  async function show(id) {
+    cur = id;
+    history.replaceState(null, '', '?id=' + id);
+    editLinks.innerHTML = canEdit ? `<a href="./briefing-edit?id=${id}" class="text-sm px-3 py-1.5 rounded-lg border border-gold-400 text-gold-700 hover:bg-gold-50">✏️ تعديل</a>
+      <a href="./briefing-edit?new=1" class="text-sm px-3 py-1.5 rounded-lg bg-brand-600 text-white hover:bg-brand-700">＋ إحاطة جديدة</a>` : '';
+    const b = await api('./api/briefings/' + id);
+    periodTitle.innerHTML = `<div class="flex items-center gap-2 text-brand-800"><span class="text-2xl">🗓️</span><span class="text-lg sm:text-xl font-extrabold">الفترة: ${briefingPeriod(b)}</span></div>`;
+    cards.innerHTML = b.cards.map(briefingCardHTML).join('');
+  }
+  show(cur);
+  window.onSyncDone = null;
+})();
 </script>
 </body>
 </html>

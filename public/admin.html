@@ -85,7 +85,7 @@
 <script>
 renderNav('./admin');
 const SOURCE_NAMES = { 'youtube-api': 'YouTube API', 'meta-graph': 'Meta Graph', apify: 'Apify', scraper: 'السحب المجاني', 'telegram-web': 'تيليجرام (صفحة عامة)' };
-const PAGE_NAMES = { groups: 'المنصات', stats: 'الإحصائيات', posts: 'المنشورات', accounts: 'الإحاطة' };
+const PAGE_NAMES = { groups: 'المنصات', stats: 'الإحصائيات', posts: 'المنشورات', accounts: 'الإحاطة', briefing_edit: 'إدخال الإحاطة' };
 const PERM_HELP = { pages_show_list: 'عرض الصفحات التي تديرها', pages_read_engagement: 'قراءة منشورات وتفاعل الصفحات', instagram_basic: 'قراءة حساب انستغرام' };
 const ok = (fn) => async (...a) => { try { await fn(...a); } catch (e) { toast('⚠️ ' + e.message); } };
 
@@ -252,7 +252,7 @@ const delAcc = ok(async (id) => {
 
 // ---------- المستخدمون
 pageChecks.insertAdjacentHTML('beforeend', Object.entries(PAGE_NAMES).map(([k, n]) =>
-  `<label class="flex items-center gap-1"><input type="checkbox" name="pages" value="${k}" checked> ${n}</label>`).join(''));
+  `<label class="flex items-center gap-1"><input type="checkbox" name="pages" value="${k}" ${k === 'briefing_edit' ? '' : 'checked'}> ${n}</label>`).join(''));
 async function loadUsers() {
   const users = await api('./api/admin/users');
   usersList.innerHTML = users.map((u) => `
@@ -278,7 +278,7 @@ addUser.onsubmit = ok(async (e) => {
   const fd = new FormData(addUser);
   const body = Object.fromEntries(fd); body.pages = fd.getAll('pages');
   await send('./api/admin/users', 'POST', body);
-  addUser.reset(); addUser.querySelectorAll('input[name=pages]').forEach((c) => c.checked = true); toast('تمت إضافة المستخدم'); loadUsers();
+  addUser.reset(); addUser.querySelectorAll('input[name=pages]').forEach((c) => c.checked = c.value !== 'briefing_edit'); toast('تمت إضافة المستخدم'); loadUsers();
 });
 const setPages = ok(async (id) => {
   const pages = [...document.querySelectorAll(`input[data-u="${id}"]:checked`)].map((i) => i.value);

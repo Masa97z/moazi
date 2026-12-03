@@ -19,12 +19,13 @@ CREATE TABLE IF NOT EXISTS sessions (
 `);
 
 // صلاحيات الصفحات لكل مستخدم (الأدمن يرى كل شيء)
-export const PAGE_KEYS = ['posts', 'stats', 'groups', 'accounts'];
+export const PAGE_KEYS = ['posts', 'stats', 'groups', 'accounts', 'briefing_edit'];
+const DEFAULT_PAGES = ['posts', 'stats', 'groups', 'accounts']; // صلاحية إدخال الإحاطة يمنحها الأدمن صراحة
 if (!db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'pages')) db.exec('ALTER TABLE users ADD COLUMN pages TEXT');
 export function userPages(row) {
   if (row.role === 'admin') return [...PAGE_KEYS];
-  if (!row.pages) return [...PAGE_KEYS]; // المستخدمون القدامى: كل الصفحات
-  try { return JSON.parse(row.pages).filter((k) => PAGE_KEYS.includes(k)); } catch { return [...PAGE_KEYS]; }
+  if (!row.pages) return [...DEFAULT_PAGES]; // المستخدمون القدامى: كل صفحات العرض
+  try { return JSON.parse(row.pages).filter((k) => PAGE_KEYS.includes(k)); } catch { return [...DEFAULT_PAGES]; }
 }
 
 const SESSION_DAYS = 30;

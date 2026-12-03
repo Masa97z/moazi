@@ -6,6 +6,7 @@ const ROOT = import.meta.dirname;
 try { process.loadEnvFile(path.join(ROOT, '.env')); } catch { console.warn('⚠️  لم يتم العثور على ملف .env (انسخ .env.example إلى .env)'); }
 
 const { db, seed, kv } = await import('./src/db.js');
+const { briefingApi, BRIEFING_PAGES } = await import('./src/briefings.js');
 const { syncAll, state, apifyBlockedUntil } = await import('./src/sync.js');
 const { metaStatus } = await import('./src/fetchers/meta.js');
 const { friendly } = await import('./src/errors.js');
@@ -314,15 +315,17 @@ const add = (table, role) => {
 add(AUTH, 'public');
 add(ADMIN, 'admin');
 add(api, 'user');
+add(briefingApi, 'user');
 // تحديث كل الحسابات متاح للمستخدم، أما تحديث حساب واحد فللأدمن
 const ADMIN_ONLY_QUERY = (route, q) => route === 'POST /api/refresh' && q.account;
 // كل API عادي يحتاج صلاحية صفحة واحدة على الأقل من القائمة
 const API_PAGES = {
   'GET /api/posts': ['posts', 'accounts', 'stats'], 'GET /api/posts/:id/comments': ['posts', 'accounts', 'stats'], 'GET /api/summary': ['posts', 'accounts'], 'GET /api/months': ['posts', 'groups', 'stats'],
   'GET /api/stats': ['stats'], 'GET /api/groups': ['groups', 'posts', 'stats', 'accounts'], 'GET /api/accounts': ['accounts'],
+  ...BRIEFING_PAGES,
 };
-const FILE_PAGE = { '/index.html': 'posts', '/stats.html': 'stats', '/groups.html': 'groups', '/accounts.html': 'accounts' };
-const PAGE_URL = { posts: './', stats: './stats', groups: './groups', accounts: './briefing' };
+const FILE_PAGE = { '/index.html': 'posts', '/stats.html': 'stats', '/groups.html': 'groups', '/accounts.html': 'accounts', '/briefing-edit.html': 'briefing_edit' };
+const PAGE_URL = { posts: './', stats: './stats', groups: './groups', accounts: './briefing', briefing_edit: './briefing-edit' };
 
 async function readBody(req) {
   if (req.method === 'GET' || req.method === 'HEAD') return {};
@@ -336,7 +339,7 @@ async function readBody(req) {
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
 const PUBLIC_FILES = new Set(['/login.html', '/app.js', '/logo.png', '/favicon.png']);
-const PAGES = { '/': '/index.html', '/groups': '/groups.html', '/accounts': '/accounts.html', '/briefing': '/accounts.html', '/stats': '/stats.html', '/admin': '/admin.html', '/login': '/login.html' };
+const PAGES = { '/': '/index.html', '/groups': '/groups.html', '/accounts': '/accounts.html', '/briefing': '/accounts.html', '/briefing-edit': '/briefing-edit.html', '/stats': '/stats.html', '/admin': '/admin.html', '/login': '/login.html' };
 
 const json = (res, status, data) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(data)); };
 

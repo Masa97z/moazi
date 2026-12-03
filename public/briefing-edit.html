@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<title>إدخال الإحاطة | الفادي</title>
+<meta charset="utf-8">
+<link rel="icon" href="./favicon.png">
+<meta name="theme-color" content="#0f6655">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>html,body{overflow-x:hidden;max-width:100%}body{font-family:'Tajawal',system-ui,sans-serif}select,input{max-width:100%;min-width:0}main>*{min-width:0}.line-clamp-3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}</style>
+<script src="./app.js"></script>
+</head>
+<body class="bg-[#f8f6f1] text-slate-800 min-h-screen pb-24">
+<div id="nav"></div>
+<main class="max-w-6xl mx-auto px-3 sm:px-4 py-4 space-y-4">
+  <div class="flex flex-wrap items-center gap-2 justify-between">
+    <h1 class="text-xl sm:text-2xl font-extrabold">إدخال الإحاطة</h1>
+    <button id="newBtn" class="text-sm px-3 py-1.5 rounded-lg bg-brand-600 text-white hover:bg-brand-700">＋ إحاطة جديدة</button>
+  </div>
+  <div id="saved"></div>
+
+  <div class="grid grid-cols-2 bg-white border border-slate-200 rounded-2xl p-1.5 gap-1.5 font-extrabold" id="tabs">
+    <button data-t="edit" class="py-2.5 rounded-xl">✍️ الإدخال</button>
+    <button data-t="preview" class="py-2.5 rounded-xl">👁️ المعاينة</button>
+  </div>
+
+  <section id="editView" class="space-y-4">
+    <div class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4">
+      <h2 class="font-extrabold mb-2">🗓️ الفترة الزمنية</h2>
+      <div class="grid grid-cols-2 gap-2 sm:max-w-md">
+        <label class="text-sm text-slate-600">من<input id="dFrom" type="date" class="mt-1 w-full border border-slate-300 rounded-lg px-2 py-2"></label>
+        <label class="text-sm text-slate-600">إلى<input id="dTo" type="date" class="mt-1 w-full border border-slate-300 rounded-lg px-2 py-2"></label>
+      </div>
+    </div>
+    <div id="editor" class="space-y-4"></div>
+    <button id="addCard" class="w-full py-3 rounded-2xl border-2 border-dashed border-brand-300 text-brand-700 font-bold hover:bg-brand-50">＋ إضافة كارد</button>
+  </section>
+
+  <section id="previewView" class="hidden space-y-4"></section>
+</main>
+
+<div class="fixed bottom-0 inset-x-0 z-20 bg-white/95 backdrop-blur border-t border-slate-200">
+  <div class="max-w-6xl mx-auto px-3 sm:px-4 py-3 flex items-center gap-2">
+    <button id="saveBtn" class="flex-1 sm:flex-none sm:px-10 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold">💾 حفظ</button>
+    <a id="viewLink" class="hidden px-4 py-2.5 rounded-xl border border-slate-300 text-sm">عرض</a>
+    <button id="delBtn" class="hidden px-4 py-2.5 rounded-xl border border-rose-200 text-rose-700 text-sm hover:bg-rose-50">🗑️ حذف</button>
+    <span id="saveStatus" class="text-sm text-slate-500 ms-auto"></span>
+  </div>
+</div>
+
+<script>
+renderNav('./briefing-edit');
+const F = { id: null, cards: [] };
+const blank = () => ({ title: '', supporters: [], opponents: [], opinion: '', publishers: [] });
+const lines = (v) => v.split('\n').map((x) => x.trim()).filter(Boolean);
+const FIELD = 'w-full border border-slate-300 rounded-lg px-3 py-2 leading-7 focus:outline-none focus:ring-2';
+const area = (k, i, label, color, ph) => `
+  <label class="block">
+    <span class="flex items-center gap-1.5 text-sm font-bold ${color.text} mb-1">${label} <span class="font-normal text-slate-400 text-xs">(كل نقطة بسطر)</span></span>
+    <textarea data-i="${i}" data-k="${k}" rows="4" placeholder="${ph}" class="${FIELD} ${color.ring}">${esc((F.cards[i][k] || []).join('\n'))}</textarea>
+  </label>`;
+
+function drawEditor() {
+  editor.innerHTML = F.cards.map((c, i) => `
+    <div class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 space-y-3">
+      <div class="flex items-center gap-2">
+        <span class="w-7 h-7 rounded-full bg-brand-600 text-white text-sm font-bold flex items-center justify-center shrink-0">${i + 1}</span>
+        <input data-i="${i}" data-k="title" value="${esc(c.title)}" placeholder="العنوان" class="${FIELD} focus:ring-brand-300 font-bold text-lg">
+        <button data-del="${i}" title="حذف الكارد" class="shrink-0 w-9 h-9 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50">✕</button>
+      </div>
+      <div class="grid md:grid-cols-3 gap-3">
+        <div class="md:col-span-2 space-y-3">
+          ${area('supporters', i, '✓ المؤيدون', { text: 'text-emerald-700', ring: 'focus:ring-emerald-300 bg-emerald-50/40' }, 'نقطة أولى\nنقطة ثانية')}
+          ${area('opponents', i, '✕ المعارضون', { text: 'text-rose-700', ring: 'focus:ring-rose-300 bg-rose-50/40' }, 'نقطة أولى\nنقطة ثانية')}
+          <label class="block"><span class="block text-sm font-bold text-gold-700 mb-1">✦ رأي مركز الدراسات</span>
+            <textarea data-i="${i}" data-k="opinion" rows="4" class="${FIELD} focus:ring-gold-300 bg-gold-50/40">${esc(c.opinion)}</textarea></label>
+        </div>
+        <div>${area('publishers', i, '📣 أبرز الناشرين', { text: 'text-brand-700', ring: 'focus:ring-brand-300' }, 'اسم الناشر الأول\nاسم الناشر الثاني')}</div>
+      </div>
+    </div>`).join('');
+  editor.querySelectorAll('[data-k]').forEach((el) => el.oninput = () => {
+    const c = F.cards[+el.dataset.i], k = el.dataset.k;
+    c[k] = ['title', 'opinion'].includes(k) ? el.value : lines(el.value);
+    dirty(true);
+  });
+  editor.querySelectorAll('[data-del]').forEach((b) => b.onclick = () => {
+    if (!confirm('حذف هذا الكارد؟')) return;
+    F.cards.splice(+b.dataset.del, 1); if (!F.cards.length) F.cards.push(blank()); drawEditor(); dirty(true);
+  });
+}
+function drawPreview() {
+  previewView.innerHTML = `<div class="flex items-center gap-2 text-brand-800"><span class="text-2xl">🗓️</span><span class="text-lg sm:text-xl font-extrabold">الفترة: ${dFrom.value ? briefingPeriod({ date_from: dFrom.value, date_to: dTo.value || dFrom.value }) : '—'}</span></div>`
+    + F.cards.map(briefingCardHTML).join('');
+}
+let isDirty = false;
+const dirty = (v) => { isDirty = v; saveStatus.textContent = v ? 'تغييرات غير محفوظة' : ''; };
+window.addEventListener('beforeunload', (e) => { if (isDirty) { e.preventDefault(); e.returnValue = ''; } });
+
+function setTab(t) {
+  tabs.querySelectorAll('button').forEach((b) => b.className = `py-2.5 rounded-xl ${b.dataset.t === t ? 'bg-brand-600 text-white' : 'text-slate-500'}`);
+  editView.classList.toggle('hidden', t !== 'edit'); previewView.classList.toggle('hidden', t !== 'preview');
+  if (t === 'preview') drawPreview();
+}
+tabs.querySelectorAll('button').forEach((b) => b.onclick = () => setTab(b.dataset.t));
+
+async function loadSaved() {
+  const list = await api('./api/briefings');
+  saved.innerHTML = list.length ? `<div class="text-sm text-slate-500 mb-1.5">الإحاطات المحفوظة (اضغط للتعديل):</div><div id="savedChips"></div>` : '';
+  if (list.length) renderChips(document.getElementById('savedChips'), list.map((b) => [String(b.id), briefingPeriod(b)]), F.id ? String(F.id) : '', (k) => openBriefing(+k));
+}
+async function openBriefing(id) {
+  if (isDirty && !confirm('توجد تغييرات غير محفوظة، هل تريد تركها؟')) return loadSaved();
+  if (id) {
+    const b = await api('./api/briefings/' + id);
+    Object.assign(F, { id: b.id, cards: b.cards.length ? b.cards : [blank()] });
+    dFrom.value = b.date_from; dTo.value = b.date_to;
+  } else {
+    const t = ymd(new Date());
+    Object.assign(F, { id: null, cards: [blank()] }); dFrom.value = t; dTo.value = t;
+  }
+  history.replaceState(null, '', id ? '?id=' + id : '?new=1');
+  delBtn.classList.toggle('hidden', !F.id); viewLink.classList.toggle('hidden', !F.id); viewLink.href = './briefing?id=' + F.id;
+  drawEditor(); setTab('edit'); dirty(false); loadSaved();
+}
+[dFrom, dTo].forEach((el) => el.oninput = () => dirty(true));
+addCard.onclick = () => { F.cards.push(blank()); drawEditor(); dirty(true); editor.lastElementChild?.querySelector('input')?.focus(); };
+newBtn.onclick = () => openBriefing(null);
+saveBtn.onclick = async () => {
+  saveBtn.disabled = true;
+  try {
+    const body = { date_from: dFrom.value, date_to: dTo.value || dFrom.value, cards: F.cards };
+    const r = F.id ? await send('./api/briefings/' + F.id, 'PUT', body) : await send('./api/briefings', 'POST', body);
+    dirty(false); toast('تم حفظ الإحاطة ✅'); await openBriefing(r.id);
+  } catch (e) { toast('⚠️ ' + e.message); } finally { saveBtn.disabled = false; }
+};
+delBtn.onclick = async () => {
+  if (!F.id || !confirm('حذف هذه الإحاطة نهائياً؟')) return;
+  await send('./api/briefings/' + F.id, 'DELETE'); dirty(false); toast('تم الحذف'); openBriefing(null);
+};
+const qp = new URLSearchParams(location.search);
+(async () => { const list = await api('./api/briefings'); openBriefing(qp.get('new') ? null : (+qp.get('id') || list[0]?.id || null)); })();
+</script>
+</body>
+</html>

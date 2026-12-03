@@ -55,7 +55,7 @@ async function renderNav(active) {
   ME = await api('./api/auth/me').catch(() => null);
   if (!ME) { location.href = './login'; return; }
   const isAdmin = ME.role === 'admin';
-  const ALL = [['groups', './groups', 'المنصات', '🗂️'], ['stats', './stats', 'الإحصائيات', '📊'], ['posts', './', 'المنشورات', '📰'], ['accounts', './briefing', 'الإحاطة', '📋']];
+  const ALL = [['groups', './groups', 'المنصات', '🗂️'], ['stats', './stats', 'الإحصائيات', '📊'], ['posts', './', 'المنشورات', '📰'], ['accounts', './briefing', 'الإحاطة', '📋'], ['briefing_edit', './briefing-edit', 'إدخال الإحاطة', '✍️']];
   const links = [...ALL.filter(([k]) => (ME.pages || []).includes(k)).map(([, h, t, i]) => [h, t, i]), ...(isAdmin ? [['./admin', 'الإدارة', '⚙️']] : [])];
   document.getElementById('nav').innerHTML = `
   <header class="bg-white/95 backdrop-blur border-b-2 border-gold-400 sticky top-0 z-30">
@@ -400,6 +400,40 @@ document.addEventListener('DOMContentLoaded', () => {
   document.head.insertAdjacentHTML('beforeend', '<style>.no-scrollbar{scrollbar-width:none}.no-scrollbar::-webkit-scrollbar{display:none}</style>');
   document.querySelectorAll('select[data-chips]').forEach(chipify);
 });
+
+// ===== الإحاطة: نفس العرض لصفحة الإحاطة ومعاينة صفحة الإدخال =====
+const AR_DATE = (d) => new Date(d + 'T00:00:00').toLocaleDateString('ar-IQ', { day: 'numeric', month: 'long', year: 'numeric' });
+const briefingPeriod = (b) => (b.date_from === b.date_to ? AR_DATE(b.date_from) : `${AR_DATE(b.date_from)} — ${AR_DATE(b.date_to)}`);
+function briefingCardHTML(c, i) {
+  const pts = (arr, dot) => arr.length ? `<ul class="space-y-1.5">${arr.map((x) => `<li class="flex gap-2 leading-7"><span class="mt-2.5 w-2 h-2 rounded-full ${dot} shrink-0"></span><span class="min-w-0 break-words">${esc(x)}</span></li>`).join('')}</ul>` : '<p class="text-sm text-slate-400">—</p>';
+  return `
+  <article class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <h2 class="flex items-center gap-2 px-4 sm:px-5 py-3 bg-brand-700 text-white font-extrabold text-lg sm:text-xl leading-snug">
+      <span class="w-7 h-7 rounded-full bg-gold-500 text-brand-900 text-sm flex items-center justify-center shrink-0">${i + 1}</span>
+      <span class="min-w-0 break-words">${esc(c.title) || 'بدون عنوان'}</span>
+    </h2>
+    <div class="grid md:grid-cols-3 gap-3 sm:gap-4 p-3 sm:p-4">
+      <div class="md:col-span-2 space-y-3 min-w-0">
+        <section class="rounded-xl bg-emerald-50 border border-emerald-200 border-s-4 border-s-emerald-600 p-3 sm:p-4">
+          <h3 class="flex items-center gap-2 font-extrabold text-emerald-800 mb-2"><span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs flex items-center justify-center">✓</span>المؤيدون</h3>
+          <div class="text-emerald-950">${pts(c.supporters || [], 'bg-emerald-600')}</div>
+        </section>
+        <section class="rounded-xl bg-rose-50 border border-rose-200 border-s-4 border-s-rose-600 p-3 sm:p-4">
+          <h3 class="flex items-center gap-2 font-extrabold text-rose-800 mb-2"><span class="w-6 h-6 rounded-full bg-rose-600 text-white text-xs flex items-center justify-center">✕</span>المعارضون</h3>
+          <div class="text-rose-950">${pts(c.opponents || [], 'bg-rose-600')}</div>
+        </section>
+        <section class="rounded-xl bg-gold-50 border border-gold-200 border-s-4 border-s-gold-500 p-3 sm:p-4">
+          <h3 class="flex items-center gap-2 font-extrabold text-gold-800 mb-2"><span class="w-6 h-6 rounded-full bg-gold-500 text-white text-xs flex items-center justify-center">✦</span>رأي مركز الدراسات</h3>
+          <p class="leading-8 whitespace-pre-line break-words text-slate-800">${esc(c.opinion) || '<span class="text-slate-400">—</span>'}</p>
+        </section>
+      </div>
+      <aside class="rounded-xl bg-slate-50 border border-slate-200 p-3 sm:p-4 min-w-0 h-fit">
+        <h3 class="flex items-center gap-2 font-extrabold text-brand-800 mb-2"><span class="w-6 h-6 rounded-full bg-brand-600 text-white text-xs flex items-center justify-center">📣</span>أبرز الناشرين</h3>
+        <div class="text-slate-800">${pts(c.publishers || [], 'bg-brand-600')}</div>
+      </aside>
+    </div>
+  </article>`;
+}
 
 // ===== التعليقات =====
 async function openComments(p, refresh = false) {
