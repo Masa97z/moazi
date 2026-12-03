@@ -57,7 +57,7 @@ function render() {
   let html = '', n = 0, followers = 0, platforms = 0;
   for (const g of data.groups) {
     const isPriv = PRIVATE_SLUGS.includes(g.slug);
-    if (priv && !isPriv) continue;
+    if (priv !== isPriv) continue; // العامة بدون المدونين، والخاصة للمدونين فقط
     if (priv && g.slug !== 'bloggers') {
       html += card(g.name, '', g.accounts, `./?group=${g.slug}`);
       n++; platforms += g.accounts.length; followers += g.accounts.reduce((t, a) => t + (followersOf(a) || 0), 0);
