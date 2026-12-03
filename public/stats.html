@@ -111,7 +111,7 @@ function renderTable() {
     </tr></thead><tbody class="divide-y divide-slate-100">
     ${rows.map((a) => `<tr class="hover:bg-brand-50/50">
       <td class="px-2 py-2"><div class="flex flex-col items-start gap-1.5"><a href="./?group=${a.group_slug}" class="flex items-center gap-2 font-bold hover:text-brand-700">${badge(a.platform, 'w-5 h-5 text-[9px]')}<span dir="ltr">${esc(accLabel(a))}</span>${a.last_error ? '<span title="' + esc(a.last_error) + '">⚠️</span>' : ''}</a>
-        <a href="./?account=${a.id}" class="text-sm px-3 py-1 rounded-lg bg-brand-50 text-brand-700 font-bold hover:bg-brand-100">📰 عرض المنشورات</a></div></td>
+        <a href="./?account=${a.id}&period=${period.state.key}&name=${encodeURIComponent(accLabel(a))}" class="text-sm px-3 py-1 rounded-lg bg-brand-50 text-brand-700 font-bold hover:bg-brand-100">📰 عرض المنشورات</a></div></td>
       <td class="px-2 py-2 text-slate-600">${esc(a.group_name)}</td>
       <td class="px-2 py-2">${fmt(a.followers)}</td>
       <td class="px-2 py-2 font-bold text-brand-700">${fmt(a.posts)}</td>
@@ -139,7 +139,7 @@ function renderTable() {
         ${mstat('المتابعون', fmt(a.followers))}${mstat('المشاهدات', fmt(a.views))}${mstat('التفاعل', fmt(a.engagement))}
       </div>
       <div class="text-[11px] text-slate-500 mt-1.5">❤️ ${fmt(a.likes)} · 💬 ${fmt(a.comments)} · 🔁 ${fmt(a.shares)} · آخر منشور: ${a.last_post ? timeAgo(a.last_post) : '—'}</div>
-      <a href="./?account=${a.id}" class="mt-2 block text-center text-sm py-2 rounded-lg bg-brand-50 text-brand-700 font-bold hover:bg-brand-100">📰 عرض المنشورات</a>
+      <a href="./?account=${a.id}&period=${period.state.key}&name=${encodeURIComponent(accLabel(a))}" class="mt-2 block text-center text-sm py-2 rounded-lg bg-brand-50 text-brand-700 font-bold hover:bg-brand-100">📰 عرض المنشورات</a>
     </div>`).join('');
   accTable.querySelectorAll('th').forEach((th) => th.onclick = () => {
     S.dir = S.sort === th.dataset.k ? -S.dir : -1; S.sort = th.dataset.k; renderTable();

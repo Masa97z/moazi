@@ -15,6 +15,7 @@
 <body class="bg-[#f8f6f1] text-slate-800 min-h-screen">
 <div id="nav"></div>
 <main class="max-w-7xl mx-auto px-3 sm:px-4 py-4 space-y-4">
+  <div id="accFilter"></div>
   <section id="periodBox" class="bg-white rounded-2xl border border-slate-200 p-3"></section>
   <section id="summary" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3"></section>
 
@@ -36,7 +37,16 @@
 
 <script>
 renderNav('./');
-const st = { platform: '', offset: 0, limit: 24, account: new URLSearchParams(location.search).get('account') || '' };
+const QS = new URLSearchParams(location.search);
+const st = { platform: '', offset: 0, limit: 24, account: QS.get('account') || '' };
+// القادم من الإحصائيات: نفس الفترة المختارة هناك
+if (PERIODS.some(([k]) => k === QS.get('period') && k !== 'all')) localStorage.setItem('postsPeriod', JSON.stringify({ key: QS.get('period') }));
+function drawAccFilter() {
+  accFilter.innerHTML = st.account ? `<div class="flex items-center gap-2 bg-gold-50 border border-gold-300 rounded-xl px-3 py-2 text-sm">
+    <span class="min-w-0 flex-1 truncate">📰 منشورات الصفحة: <b dir="ltr">${esc(QS.get('name') || '')}</b></span>
+    <button id="clearAcc" class="shrink-0 px-3 py-1 rounded-lg bg-white border border-slate-300 font-bold">عرض الكل</button></div>` : '';
+  document.getElementById('clearAcc')?.addEventListener('click', () => { st.account = ''; history.replaceState(null, '', location.pathname); drawAccFilter(); loadPosts(true); });
+}
 
 let period;
 async function loadSummary() {
@@ -73,8 +83,10 @@ async function loadPosts(reset) {
   const r = await api('./api/posts?' + params);
   posts.insertAdjacentHTML('beforeend', r.rows.map(postCard).join(''));
   st.offset += r.rows.length;
+  drawAccFilter();
   count.textContent = r.total ? `${fmt(r.total)} منشور` : '';
-  if (!r.total && reset) posts.innerHTML = '<div class="col-span-full text-center text-slate-500 py-16">لا توجد منشورات بعد. اضغط "تحديث" لجلب البيانات، أو راجع صفحة <a class="text-brand-700 underline" href="./groups">المنصات</a>.</div>';
+  if (!r.total && reset && st.account) posts.innerHTML = '<div class="col-span-full text-center text-slate-500 py-16">لا توجد منشورات لهذه الصفحة في الفترة المختارة. جرّب فترة أطول من الأعلى.</div>';
+  else if (!r.total && reset) posts.innerHTML = '<div class="col-span-full text-center text-slate-500 py-16">لا توجد منشورات بعد. اضغط "تحديث" لجلب البيانات، أو راجع صفحة <a class="text-brand-700 underline" href="./groups">المنصات</a>.</div>';
   more.classList.toggle('hidden', st.offset >= r.total);
 }
 
