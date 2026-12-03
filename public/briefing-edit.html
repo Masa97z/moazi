@@ -33,6 +33,7 @@
         <label class="text-sm text-slate-600">من<input id="dFrom" type="date" class="mt-1 w-full border border-slate-300 rounded-lg px-2 py-2"></label>
         <label class="text-sm text-slate-600">إلى<input id="dTo" type="date" class="mt-1 w-full border border-slate-300 rounded-lg px-2 py-2"></label>
       </div>
+      <div id="modeTag" class="mt-2 text-sm"></div>
     </div>
     <div id="editor" class="space-y-4"></div>
     <button id="addCard" class="w-full py-3 rounded-2xl border-2 border-dashed border-brand-300 text-brand-700 font-bold hover:bg-brand-50">＋ إضافة كارد</button>
@@ -105,28 +106,50 @@ function setTab(t) {
 }
 tabs.querySelectorAll('button').forEach((b) => b.onclick = () => setTab(b.dataset.t));
 
+let LIST = [];
 async function loadSaved() {
-  const list = await api('./api/briefings');
-  saved.innerHTML = list.length ? `<div class="text-sm text-slate-500 mb-1.5">الإحاطات المحفوظة (اضغط للتعديل):</div><div id="savedChips"></div>` : '';
-  if (list.length) renderChips(document.getElementById('savedChips'), list.map((b) => [String(b.id), briefingPeriod(b)]), F.id ? String(F.id) : '', (k) => openBriefing(+k));
+  LIST = await api('./api/briefings');
+  saved.innerHTML = LIST.length ? `<div class="text-sm text-slate-500 mb-1.5">الإحاطات المحفوظة (اختر فترة للتعديل):</div><div id="savedChips"></div>` : '';
+  if (LIST.length) renderChips(document.getElementById('savedChips'), LIST.map((b) => [String(b.id), briefingPeriod(b)]), F.id ? String(F.id) : '', (k) => openBriefing(+k));
 }
-async function openBriefing(id) {
-  if (isDirty && !confirm('توجد تغييرات غير محفوظة، هل تريد تركها؟')) return loadSaved();
+const findPeriod = (from, to) => LIST.find((b) => b.date_from === from && b.date_to === to);
+function drawMode() {
+  modeTag.innerHTML = F.id
+    ? `<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-gold-100 text-gold-800 font-bold">✏️ إحاطة موجودة لهذه الفترة: عدّل الكروت أو احذفها أو أضف عليها</span>`
+    : `<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-brand-50 text-brand-700 font-bold">＋ فترة جديدة: أضف كروت جديدة ثم احفظ</span>`;
+}
+// opts.dates: فترة لإحاطة جديدة
+async function openBriefing(id, opts = {}) {
+  if (isDirty && !opts.force && !confirm('توجد تغييرات غير محفوظة، هل تريد تركها؟')) { if (F.dates) { dFrom.value = F.dates[0]; dTo.value = F.dates[1]; } return loadSaved(); }
+  if (!LIST.length) await loadSaved();
   if (id) {
     const b = await api('./api/briefings/' + id);
     Object.assign(F, { id: b.id, cards: b.cards.length ? b.cards : [blank()] });
     dFrom.value = b.date_from; dTo.value = b.date_to;
   } else {
     const t = ymd(new Date());
-    Object.assign(F, { id: null, cards: [blank()] }); dFrom.value = t; dTo.value = t;
+    const [f, to] = opts.dates || [t, t];
+    const hit = f && findPeriod(f, to);
+    if (hit) return openBriefing(hit.id, { force: true });
+    Object.assign(F, { id: null, cards: [blank()] }); dFrom.value = f; dTo.value = to;
   }
-  history.replaceState(null, '', id ? '?id=' + id : '?new=1');
+  F.dates = [dFrom.value, dTo.value];
+  history.replaceState(null, '', F.id ? '?id=' + F.id : '?new=1');
   delBtn.classList.toggle('hidden', !F.id); viewLink.classList.toggle('hidden', !F.id); viewLink.href = './briefing?id=' + F.id;
-  drawEditor(); setTab('edit'); dirty(false); loadSaved();
+  drawEditor(); drawMode(); setTab('edit'); dirty(false); loadSaved();
 }
-[dFrom, dTo].forEach((el) => el.oninput = () => dirty(true));
+// تغيير الفترة: فترة موجودة تفتح كروتها للتعديل، وفترة جديدة تبدأ إحاطة جديدة
+async function onDates() {
+  const from = dFrom.value, to = dTo.value || dFrom.value;
+  if (!from || to < from) return;
+  const hit = findPeriod(from, to);
+  if (hit) { if (hit.id !== F.id) await openBriefing(hit.id); return; }
+  if (F.id) return openBriefing(null, { dates: [from, to] });
+  F.dates = [from, to]; drawMode(); dirty(true);
+}
+[dFrom, dTo].forEach((el) => el.onchange = onDates);
 addCard.onclick = () => { F.cards.push(blank()); drawEditor(); dirty(true); editor.lastElementChild?.querySelector('input')?.focus(); };
-newBtn.onclick = () => openBriefing(null);
+newBtn.onclick = () => openBriefing(null, { dates: ['', ''] });
 saveBtn.onclick = async () => {
   saveBtn.disabled = true;
   try {

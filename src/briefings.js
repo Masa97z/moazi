@@ -41,6 +41,7 @@ export const briefingApi = {
   'GET /api/briefings/:id': (q, { params }) => out(db.prepare('SELECT * FROM briefings WHERE id=?').get(params.id)) || bad('الإحاطة غير موجودة', 404),
   'POST /api/briefings': (q, { body, user }) => {
     const b = clean(body), now = new Date().toISOString();
+    if (db.prepare('SELECT id FROM briefings WHERE date_from=? AND date_to=?').get(b.date_from, b.date_to)) bad('توجد إحاطة لهذه الفترة، اخترها من الإحاطات المحفوظة لتعديلها');
     const r = db.prepare('INSERT INTO briefings(date_from,date_to,cards,created_by,created_at,updated_by,updated_at) VALUES(?,?,?,?,?,?,?)')
       .run(b.date_from, b.date_to, JSON.stringify(b.cards), user.username, now, user.username, now);
     return { id: Number(r.lastInsertRowid) };
@@ -48,6 +49,7 @@ export const briefingApi = {
   'PUT /api/briefings/:id': (q, { body, params, user }) => {
     if (!db.prepare('SELECT id FROM briefings WHERE id=?').get(params.id)) bad('الإحاطة غير موجودة', 404);
     const b = clean(body);
+    if (db.prepare('SELECT id FROM briefings WHERE date_from=? AND date_to=? AND id<>?').get(b.date_from, b.date_to, params.id)) bad('توجد إحاطة أخرى لهذه الفترة');
     db.prepare('UPDATE briefings SET date_from=?, date_to=?, cards=?, updated_by=?, updated_at=? WHERE id=?')
       .run(b.date_from, b.date_to, JSON.stringify(b.cards), user.username, new Date().toISOString(), params.id);
     return { id: params.id };
