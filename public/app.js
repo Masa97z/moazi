@@ -229,18 +229,31 @@ function openPlayer(p) {
 
 // ===== الفترات الزمنية (بتوقيت المتصفح) =====
 const PERIODS = [['today', 'اليوم'], ['yesterday', 'أمس'], ['all', 'الكل'], ['7d', 'آخر 7 أيام'], ['30d', 'آخر 30 يوم']];
+// فترات صفحة الإحصائيات (الكاملة)
+const FULL_PERIODS = [
+  ['all', 'الكل'], ['today', 'اليوم'], ['yesterday', 'أمس'], ['7d', 'آخر 7 أيام'], ['30d', 'آخر 30 يوم'],
+  ['month', 'هذا الشهر'], ['lastmonth', 'الشهر الماضي'], ['year', 'هذه السنة'], ['custom', 'مخصص'],
+];
 const dayStart = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 // يرجع {from, to} كـ Date (to غير شامل) أو null للكل
-function periodRange(key) {
+function periodRange(key, customFrom, customTo) {
   const today = dayStart(new Date());
   switch (key) {
     case 'today': return { from: today, to: addDays(today, 1) };
     case 'yesterday': return { from: addDays(today, -1), to: today };
     case '7d': return { from: addDays(today, -6), to: addDays(today, 1) };
     case '30d': return { from: addDays(today, -29), to: addDays(today, 1) };
+    case 'month': return { from: new Date(today.getFullYear(), today.getMonth(), 1), to: addDays(today, 1) };
+    case 'lastmonth': return { from: new Date(today.getFullYear(), today.getMonth() - 1, 1), to: new Date(today.getFullYear(), today.getMonth(), 1) };
+    case 'year': return { from: new Date(today.getFullYear(), 0, 1), to: addDays(today, 1) };
+    case 'custom': {
+      const f = customFrom ? new Date(customFrom + 'T00:00:00') : null;
+      const t = customTo ? addDays(new Date(customTo + 'T00:00:00'), 1) : null;
+      return f || t ? { from: f, to: t } : null;
+    }
   }
   return null;
 }
@@ -248,18 +261,33 @@ const periodParams = (r) => { const o = {}; if (r?.from) o.from = r.from.toISOSt
 
 // شريط اختيار الفترة (جبس): يحفظ الاختيار في localStorage ويستدعي onChange(range)
 const validPeriod = (k, def = 'all') => (PERIODS.some(([x]) => x === k) ? k : def);
-function renderPeriodPicker(el, onChange, storeKey = 'period', def = 'all') {
-  let saved = localStorage.getItem(storeKey) || '';
-  try { saved = JSON.parse(saved).key ?? saved; } catch {}
-  const st = { key: validPeriod(saved, def) };
-  renderChips(el, PERIODS, st.key, (k) => { st.key = k; localStorage.setItem(storeKey, k); onChange(periodRange(k), st); });
-  return { range: () => periodRange(st.key), state: st };
+function renderPeriodPicker(el, onChange, storeKey = 'period', def = 'all', list = PERIODS) {
+  let saved = {};
+  try { const v = JSON.parse(localStorage.getItem(storeKey) || '{}'); saved = typeof v === 'object' && v ? v : { key: v }; } catch { saved = { key: localStorage.getItem(storeKey) }; }
+  const st = { key: list.some(([x]) => x === saved.key) ? saved.key : def, from: saved.from || '', to: saved.to || '' };
+  const box = document.createElement('div'), dates = document.createElement('div');
+  el.innerHTML = ''; el.append(box, dates);
+  const save = () => { localStorage.setItem(storeKey, JSON.stringify(st)); onChange(periodRange(st.key, st.from, st.to), st); };
+  const drawDates = () => {
+    dates.className = st.key === 'custom' ? 'grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 mt-2 text-sm' : 'hidden';
+    dates.innerHTML = `<label class="flex items-center gap-1 min-w-0">من <input type="date" data-f="from" value="${st.from}" class="min-w-0 w-full border border-slate-300 rounded-lg px-2 py-1.5"></label>
+      <label class="flex items-center gap-1 min-w-0">إلى <input type="date" data-f="to" value="${st.to}" class="min-w-0 w-full border border-slate-300 rounded-lg px-2 py-1.5"></label>`;
+    dates.querySelectorAll('input').forEach((i) => i.onchange = () => { st[i.dataset.f] = i.value; save(); });
+  };
+  renderChips(box, list, st.key, (k) => {
+    st.key = k;
+    if (k === 'custom' && !st.from) { st.from = ymd(addDays(new Date(), -29)); st.to = ymd(new Date()); }
+    drawDates(); save();
+  });
+  drawDates();
+  return { range: () => periodRange(st.key, st.from, st.to), state: st };
 }
 const SHORT_PERIODS = PERIODS;
 function renderChips(el, items, current, onPick) {
   const draw = () => {
     el.innerHTML = `<div class="flex sm:flex-wrap gap-1.5 overflow-x-auto no-scrollbar -mx-1 px-1 pb-0.5">${items.map(([k, n]) => `<button data-k="${k}" class="px-3.5 py-1.5 rounded-full border text-sm sm:text-base whitespace-nowrap shrink-0 ${current === k ? 'bg-brand-600 text-white border-brand-600 font-bold' : 'bg-white border-slate-300 text-slate-600 hover:border-gold-400'}">${n}</button>`).join('')}</div>`;
     el.querySelectorAll('button').forEach((b) => b.onclick = () => { current = b.dataset.k; draw(); onPick(current); });
+    el.querySelector('.bg-brand-600')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   };
   draw();
 }

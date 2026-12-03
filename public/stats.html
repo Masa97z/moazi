@@ -59,7 +59,7 @@ const DAY = 86400000;
 platform.innerHTML += Object.entries(PLATFORMS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
 api('./api/groups').then((g) => { group.innerHTML += g.groups.map((x) => `<option value="${x.slug}">${esc(x.name)}</option>`).join(''); });
 
-const period = renderPeriodPicker(periodBox, () => load(), 'statsPeriod');
+const period = renderPeriodPicker(periodBox, () => load(), 'statsPeriod', 'all', FULL_PERIODS);
 load();
 [group, platform].forEach((el) => el.onchange = load);
 
