@@ -65,8 +65,8 @@ async function renderNav(active) {
         ${links.map(([h, t]) => `<a href="${h}" class="px-4 py-2 rounded-xl whitespace-nowrap ${active === h ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-brand-50 hover:text-brand-700'}">${t}</a>`).join('')}
       </nav>
       <div class="flex items-center gap-1.5 shrink-0">
-        <button id="refreshBtn" class="inline-flex items-center gap-1 text-sm px-3 py-1.5 rounded-lg border border-gold-400 text-gold-700 hover:bg-gold-50" aria-label="تحديث">🔄 <span class="hidden sm:inline">تحديث</span></button>
-        <button id="logoutTop" class="inline-flex items-center gap-1 text-sm px-2.5 py-1.5 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50" aria-label="تسجيل الخروج" title="تسجيل الخروج">🚪 <span class="hidden sm:inline">خروج</span></button>
+        <button id="refreshBtn" class="inline-flex items-center gap-1 text-sm px-3 py-1.5 rounded-lg border border-gold-400 text-gold-700 hover:bg-gold-50" aria-label="تحديث"><span>تحديث</span></button>
+        <button id="logoutTop" class="inline-flex items-center gap-1 text-sm px-2.5 py-1.5 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50" aria-label="تسجيل الخروج" title="تسجيل الخروج">خروج</button>
         <div class="relative">
           <button id="userBtn" class="inline-flex items-center gap-1 text-sm px-2.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50" aria-label="الحساب">👤 <span class="hidden lg:inline max-w-[110px] truncate">${esc(ME.username)}</span></button>
           <div id="userMenu" class="hidden absolute left-0 mt-1 w-48 bg-white border border-slate-200 rounded-xl shadow-lg py-1 text-sm z-50">
@@ -153,12 +153,12 @@ async function pollStatus(force) {
   if (s.running) {
     bar.classList.remove('hidden');
     bar.firstElementChild.style.width = `${s.total ? (s.progress / s.total) * 100 : 5}%`;
-    btn.querySelector('span').textContent = `${s.progress}/${s.total}`; btn.querySelector('span').classList.remove('hidden');
+    btn.querySelector('span').textContent = `${s.progress}/${s.total}`;
     btn.disabled = true;
     pollTimer = setTimeout(() => pollStatus(true), 2500);
   } else {
     bar.classList.add('hidden');
-    btn.querySelector('span').textContent = 'تحديث'; btn.querySelector('span').classList.add('hidden');
+    btn.querySelector('span').textContent = 'تحديث';
     btn.disabled = false;
     if (force && typeof window.onSyncDone === 'function') window.onSyncDone();
   }
@@ -198,12 +198,15 @@ function openPlayer(p) {
     document.body.insertAdjacentHTML('beforeend', `
     <div id="playerModal" class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-2 sm:p-6">
       <div class="bg-white rounded-2xl overflow-hidden w-full flex flex-col max-h-full shadow-2xl">
-        <div class="flex items-center gap-2 px-3 py-2 border-b-2 border-gold-400">
-          <span id="pmBadge"></span>
-          <div id="pmTitle" class="font-bold text-sm truncate flex-1"></div>
-          <button id="pmComments" class="text-xs px-2 py-1 rounded-lg bg-brand-50 text-brand-700 whitespace-nowrap">💬 التعليقات</button>
-          <a id="pmOpen" target="_blank" rel="noopener" class="text-xs text-brand-700 hover:underline whitespace-nowrap"><span class="hidden sm:inline">فتح في المنصة الأصلية </span>↗</a>
-          <button id="pmClose" class="w-8 h-8 rounded-full hover:bg-slate-100 text-xl leading-none" aria-label="إغلاق">×</button>
+        <div class="flex items-start gap-3 px-3 py-2.5 border-b-2 border-gold-400">
+          <div class="flex-1 min-w-0 space-y-1.5">
+            <div class="flex items-center gap-2 min-w-0"><span id="pmBadge"></span><div id="pmTitle" class="font-bold text-sm truncate flex-1"></div></div>
+            <button id="pmComments" class="text-sm px-3 py-1 rounded-lg bg-brand-50 text-brand-700 font-bold whitespace-nowrap hover:bg-brand-100">💬 التعليقات</button>
+          </div>
+          <div class="shrink-0 flex flex-col items-end gap-1.5">
+            <button id="pmClose" class="text-sm px-3 py-1 rounded-lg border border-slate-300 font-bold hover:bg-slate-100">إغلاق</button>
+            <a id="pmOpen" target="_blank" rel="noopener" class="text-sm text-brand-700 font-bold hover:underline whitespace-nowrap">الذهاب إلى المنشور</a>
+          </div>
         </div>
         <div id="pmBody" class="bg-black flex-1 overflow-auto"></div>
       </div>
