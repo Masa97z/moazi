@@ -170,7 +170,7 @@ const detectPlatform = (url) => {
   const h = (() => { try { return new URL(url).hostname.replace(/^www\.|^m\./, ''); } catch { return ''; } })();
   return { 'youtube.com': 'youtube', 'youtu.be': 'youtube', 'facebook.com': 'facebook', 'fb.com': 'facebook', 'instagram.com': 'instagram',
     'tiktok.com': 'tiktok', 't.me': 'telegram', 'telegram.me': 'telegram', 'threads.net': 'threads', 'threads.com': 'threads',
-    'x.com': 'x', 'twitter.com': 'x', 'snapchat.com': 'snapchat' }[h] || (h.includes('.') ? 'website' : null);
+    'x.com': 'x', 'twitter.com': 'x', 'snapchat.com': 'snapchat', 'whatsapp.com': 'whatsapp', 'wa.me': 'whatsapp' }[h] || (h.includes('.') ? 'website' : null);
 };
 const cleanUrl = (url) => { const u = new URL(url); if (!u.pathname.startsWith('/profile.php')) u.search = ''; u.hash = ''; return u.toString().replace(/\/$/, ''); };
 

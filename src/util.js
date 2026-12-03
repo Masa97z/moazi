@@ -32,7 +32,7 @@ export async function getJSON(url, opts = {}) {
 // استخراج المعرّف من الرابط
 // منصات تُعرض كروابط فقط (لا يمكن جلب بياناتها)
 export const FETCHABLE = ['youtube', 'facebook', 'instagram', 'tiktok', 'telegram'];
-export const LINK_ONLY = ['threads', 'x', 'snapchat', 'website'];
+export const LINK_ONLY = ['threads', 'x', 'snapchat', 'whatsapp', 'website'];
 
 export function parseHandle(platform, url) {
   try {
@@ -45,6 +45,8 @@ export function parseHandle(platform, url) {
     }
     if (platform === 'telegram') return parts[0] === 's' ? parts[1] : parts[0];
     if (platform === 'website') return null;
+    if (platform === 'youtube' && parts[0] === 'channel') return parts[1] || null;
+    if (platform === 'whatsapp') return parts[0] === 'channel' ? parts[1] || null : parts[0] || null;
     if (platform === 'snapchat') return parts[0] === 'add' ? parts[1] || null : parts[0] || null;
     const p = parts[0] || '';
     return p.replace(/^@/, '') || null;

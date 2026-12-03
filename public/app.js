@@ -14,10 +14,11 @@ const PLATFORMS = {
   threads:   { name: 'ثريدز',    color: 'bg-neutral-800', ring: 'ring-slate-300',  short: '@' },
   x:         { name: 'إكس',      color: 'bg-neutral-900', ring: 'ring-slate-300',  short: 'X' },
   snapchat:  { name: 'سناب شات', color: 'bg-yellow-400',  ring: 'ring-yellow-200', short: 'SC' },
+  whatsapp:  { name: 'واتساب',   color: 'bg-green-500',   ring: 'ring-green-200',  short: 'WA' },
   website:   { name: 'موقع',     color: 'bg-slate-500',   ring: 'ring-slate-200',  short: 'WEB' },
 };
 // منصات تُعرض كرابط فقط لأنه لا يمكن جلب بياناتها
-const LINK_ONLY = ['threads', 'x', 'snapchat', 'website'];
+const LINK_ONLY = ['threads', 'x', 'snapchat', 'whatsapp', 'website'];
 const NO_DATA = 'لا يمكن جلب المعلومات';
 
 const fmt = (n) => {

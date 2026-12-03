@@ -4,7 +4,7 @@ const API = 'https://www.googleapis.com/youtube/v3';
 export async function fetchYouTube(account, { limit = 30 } = {}) {
   const key = process.env.YOUTUBE_API_KEY;
   if (!key) throw new Error('YOUTUBE_API_KEY غير موجود');
-  const q = account.external_id ? `id=${account.external_id}` : `forHandle=@${encodeURIComponent(account.handle)}`;
+  const q = account.external_id ? `id=${account.external_id}` : /^UC[\w-]{22}$/.test(account.handle || '') ? `id=${account.handle}` : `forHandle=@${encodeURIComponent(account.handle)}`;
   const ch = await getJSON(`${API}/channels?part=snippet,statistics,contentDetails&${q}&key=${key}`);
   const c = ch.items?.[0];
   if (!c) throw new Error(`لم يتم العثور على القناة @${account.handle}`);

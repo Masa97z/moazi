@@ -4,7 +4,8 @@
     "basra": "مشروع قنوات اليوتيوب وصفحاتها الموازية (فريق البصرة)",
     "written": "الإعلام الكتبي",
     "haqiqa": "مشروع منبر الحقيقة",
-    "kalima": "موقع كلمة"
+    "kalima": "موقع كلمة",
+    "abaad": "فريق أبعاد"
   },
   "groups": [
     {
@@ -722,6 +723,47 @@
           "platform": "facebook",
           "url": "https://www.facebook.com/share/1FWjaaBzHk",
           "note": "الموقع: kalimaiq.com"
+        }
+      ]
+    },
+    {
+      "slug": "abaad",
+      "name": "فريق أبعاد",
+      "project": "abaad",
+      "logo_url": "",
+      "accounts": [
+        {
+          "platform": "youtube",
+          "url": "https://www.youtube.com/channel/UCbiLcP54nczaDBzbvXW3bug"
+        },
+        {
+          "platform": "facebook",
+          "url": "https://www.facebook.com/Abaadmt"
+        },
+        {
+          "platform": "instagram",
+          "url": "https://www.instagram.com/abaad.mt"
+        },
+        {
+          "platform": "tiktok",
+          "url": "https://www.tiktok.com/@abaadmt"
+        },
+        {
+          "platform": "telegram",
+          "url": "https://t.me/AbaadMediaTeam"
+        },
+        {
+          "platform": "x",
+          "url": "https://x.com/abaadmt"
+        },
+        {
+          "platform": "threads",
+          "url": "https://www.threads.com/@abaad.mt"
+        },
+        {
+          "platform": "whatsapp",
+          "url": "https://whatsapp.com/channel/0029VaD5ZAG0rGiRC6mYtS0R",
+          "name": "قناة واتساب أبعاد"
         }
       ]
     }
