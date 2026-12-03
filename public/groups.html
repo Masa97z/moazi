@@ -16,7 +16,7 @@
 <div id="nav"></div>
 <main class="max-w-7xl mx-auto px-3 sm:px-4 py-4 space-y-3">
   <div id="scope" class="grid grid-cols-2 bg-white border border-slate-200 rounded-2xl p-1.5 gap-1.5 text-base sm:text-lg font-extrabold"></div>
-  <section id="summary" class="grid grid-cols-3 gap-2 sm:gap-3"></section>
+  <p id="summary" class="text-base sm:text-lg text-slate-700"></p>
   <section id="cards" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></section>
 </main>
 <script>
@@ -72,8 +72,8 @@ function render() {
       n++; platforms += g.accounts.length; followers += g.accounts.reduce((t, a) => t + (followersOf(a) || 0), 0);
     }
   }
-  const box = (l, v) => `<div class="bg-white rounded-2xl border border-slate-200 border-b-4 border-b-gold-400 p-3 text-center"><div class="text-xs sm:text-sm text-slate-500">${l}</div><div class="text-xl sm:text-3xl font-extrabold text-brand-700 mt-0.5">${v}</div></div>`;
-  summary.innerHTML = box(priv ? 'المدونون' : 'المجموعات', fmt(n)) + box('المنصات', fmt(platforms)) + box('مجموع المتابعين', fmt(followers));
+  const b = (v) => `<b class="text-brand-700">${v}</b>`;
+  summary.innerHTML = `${b(fmt(n))} ${priv ? 'مدوّن' : 'مجموعة'} · ${b(fmt(platforms))} منصة · ${b(fmt(followers))} متابع`;
   cards.innerHTML = html || '<p class="text-slate-500">لا توجد نتائج</p>';
 }
 
