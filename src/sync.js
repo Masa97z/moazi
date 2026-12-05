@@ -3,7 +3,7 @@ import { db, kv } from './db.js';
 import { friendly, isApifyQuota } from './errors.js';
 import { fetchYouTube } from './fetchers/youtube.js';
 import { fetchFacebook, fetchInstagram } from './fetchers/meta.js';
-import { fetchApify, apifyAvailable } from './fetchers/apify.js';
+import { fetchApify, apifyAvailable, hasProfileActor, fetchProfileExtra } from './fetchers/apify.js';
 import { fetchTelegram } from './fetchers/telegram.js';
 
 // لكل منصة: الطريقة الأساسية ثم الاحتياطية (Apify)
@@ -37,6 +37,24 @@ async function fetchAccount(acc, { force = false } = {}) {
   const primary = PRIMARY[acc.platform];
   if (primary) {
     try { return await primary(acc); } catch (e) { errors.push(e.message); }
+  }
+  // الصفحات التي تُجلب منشوراتها (بالسحب المجاني أو Apify) بدون عدد المتابعين:
+  // نجلب معلومات الصفحة فقط عبر actor الصفحات (رخيص) مرة كل APIFY_MIN_HOURS
+  if (acc.followers == null && hasProfileActor(acc.platform) && !apifyBlockedUntil()) {
+    const key = `apify_profile_at:${acc.id}`, last = kv.get(key);
+    if (force || !last || (Date.now() - new Date(last)) / 36e5 >= apifyMinHours()) {
+      kv.set(key, new Date().toISOString());
+      try {
+        const extra = await fetchProfileExtra(acc);
+        if (extra?.followers != null) return { profile: extra, posts: [], source: acc.source || 'apify:profile', profileOnly: true };
+      } catch (e) {
+        if (isApifyQuota(e.message)) {
+          kv.set('apify_blocked_until', new Date(Date.now() + (+(process.env.APIFY_BLOCK_HOURS ?? 24)) * 36e5).toISOString());
+          kv.set('apify_blocked_token', tokenHash());
+        }
+        console.warn(`[apify] معلومات الصفحة ${acc.handle || acc.id}: ${e.message}`);
+      }
+    }
   }
   // إذا جلبت خدمة السحب المجانية (scraper) هذا الحساب مؤخراً فلا داعي لاستهلاك Apify
   const fresh = +(process.env.SCRAPER_FRESH_HOURS ?? 24);
@@ -92,7 +110,7 @@ export async function syncAccount(acc, opts = {}) {
         upsertPost.run(acc.id, acc.platform, p.external_id, p.url ?? null, p.text ?? '', p.media_type ?? null, p.thumbnail_url ?? null,
           p.published_at ?? null, p.views ?? null, p.likes ?? null, p.comments ?? null, p.shares ?? null, now);
       }
-      db.prepare(`UPDATE accounts SET external_id=COALESCE(?,external_id), name=COALESCE(?,name), avatar_url=COALESCE(?,avatar_url),
+      db.prepare(`UPDATE accounts SET external_id=COALESCE(?,external_id), name=COALESCE(name,?), avatar_url=COALESCE(?,avatar_url),
         followers=COALESCE(?,followers), posts_count=COALESCE(?,posts_count), source=?, last_fetched_at=?, last_success_at=?, last_error=NULL, last_error_detail=NULL,
         last_apify_at=CASE WHEN ? THEN ? ELSE last_apify_at END WHERE id=?`)
         .run(profile.external_id ? String(profile.external_id) : null, profile.name ?? null, profile.avatar_url ?? null,

@@ -35,7 +35,11 @@ async function runActor(cfg, vars, token, timeout = 280) {
 }
 
 // معلومات الصفحة (المتابعون، الاسم، الصورة) من actor منفصل مثل facebook-pages-scraper
-async function fetchProfileExtra(account, token) {
+export function hasProfileActor(platform) {
+  if (!process.env.APIFY_TOKEN) return false;
+  return !!JSON.parse(fs.readFileSync(CFG_PATH, 'utf8'))[`${platform}_profile`];
+}
+export async function fetchProfileExtra(account, token = process.env.APIFY_TOKEN) {
   const cfg = JSON.parse(fs.readFileSync(CFG_PATH, 'utf8'))[`${account.platform}_profile`];
   if (!cfg) return null;
   const items = await runActor(cfg, { handle: account.handle, url: account.url.replace(/\/$/, '') }, token, 180);
