@@ -379,7 +379,7 @@ const server = http.createServer(async (req, res) => {
       const first = user.pages[0];
       if (first) { res.writeHead(302, { Location: url.pathname === '/' ? PAGE_URL[first].replace('./', '') || './' : PAGE_URL[first] }); return res.end(); }
       res.writeHead(403, { 'Content-Type': 'text/html; charset=utf-8' });
-      return res.end('<!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:system-ui;text-align:center;padding:60px 20px;background:#f8f6f1;color:#0f6655"><h2>لا توجد صفحات مسموحة لحسابك</h2><p>تواصل مع الأدمن لمنحك الصلاحيات.</p><p><a href="./login" onclick="fetch(\'./api/auth/logout\',{method:\'POST\',headers:{\'Content-Type\':\'application/json\'},body:\'{}\'})">تسجيل الخروج</a></p></body></html>');
+      return res.end('<!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:system-ui;text-align:center;padding:60px 20px;background:#eef5ff;color:#0f6655"><h2>لا توجد صفحات مسموحة لحسابك</h2><p>تواصل مع الأدمن لمنحك الصلاحيات.</p><p><a href="./login" onclick="fetch(\'./api/auth/logout\',{method:\'POST\',headers:{\'Content-Type\':\'application/json\'},body:\'{}\'})">تسجيل الخروج</a></p></body></html>');
     }
   }
   const full = path.join(ROOT, 'public', path.normalize(file).replace(/^(\.\.[/\\])+/, ''));
