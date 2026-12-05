@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { getJSON, num, toISO } from '../util.js';
+import { isApifyQuota } from '../errors.js';
 
 const CFG_PATH = path.resolve(import.meta.dirname, '../../config/apify.json');
 
@@ -21,6 +22,31 @@ export function apifyAvailable(platform) {
   if (!process.env.APIFY_TOKEN) return false;
   const cfg = JSON.parse(fs.readFileSync(CFG_PATH, 'utf8'));
   return !!cfg[platform];
+}
+
+async function runActor(cfg, vars, token, timeout = 280) {
+  const input = fill(cfg.input, vars);
+  const items = await getJSON(`https://api.apify.com/v2/acts/${cfg.actor}/run-sync-get-dataset-items?token=${token}&timeout=${timeout}&clean=true`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input), timeout: (timeout + 20) * 1000,
+  });
+  if (!Array.isArray(items)) throw new Error('استجابة Apify غير متوقعة');
+  if (items[0]?.error || items[0]?.errorDescription) throw new Error(`Apify: ${items[0].error || items[0].errorDescription}`);
+  return items;
+}
+
+// معلومات الصفحة (المتابعون، الاسم، الصورة) من actor منفصل مثل facebook-pages-scraper
+async function fetchProfileExtra(account, token) {
+  const cfg = JSON.parse(fs.readFileSync(CFG_PATH, 'utf8'))[`${account.platform}_profile`];
+  if (!cfg) return null;
+  const items = await runActor(cfg, { handle: account.handle, url: account.url.replace(/\/$/, '') }, token, 180);
+  const it = items[0];
+  if (!it) return null;
+  return {
+    name: pick(it, 'title', 'pageName', 'name'),
+    avatar_url: pick(it, 'profilePictureUrl', 'profilePhoto', 'profilePicture', 'image'),
+    followers: num(pick(it, 'followers', 'followersCount', 'followerCount', 'likes', 'likesCount')),
+    external_id: pick(it, 'pageId', 'facebookId', 'id'),
+  };
 }
 
 export async function fetchApify(account, { limit = 30 } = {}) {
@@ -61,6 +87,14 @@ export async function fetchApify(account, { limit = 30 } = {}) {
       comments: num(pick(it, 'commentCount', 'commentsCount', 'replyCount', 'comments', 'numberOfComments')),
       shares: num(pick(it, 'shareCount', 'sharesCount', 'repostCount', 'shares', 'reshareCount')),
     });
+  }
+  // actor المنشورات لا يرجع عدد المتابعين لفيسبوك: نجلبه من actor الصفحات (الخطأ هنا لا يُفشل الجلب)
+  try {
+    const extra = await fetchProfileExtra(account, token);
+    if (extra) for (const k of Object.keys(extra)) if (extra[k] != null && (k === 'followers' || profile[k] == null)) profile[k] = extra[k];
+  } catch (e) {
+    if (isApifyQuota(e.message)) throw e;
+    console.warn(`[apify] معلومات الصفحة ${account.handle || account.url}: ${e.message}`);
   }
   return { source: `apify:${cfg.actor}`, profile, posts: posts.slice(0, limit) };
 }

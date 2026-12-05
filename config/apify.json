@@ -1,5 +1,5 @@
 {
-  "_comment": "إعدادات Apify الاحتياطية. عدد النتائج قليل (12) لتوفير الرصيد. {handle} و {url} تُستبدل تلقائياً. يمكنك تغيير الـ actor لأي منصة.",
+  "_comment": "إعدادات Apify الاحتياطية. عدد النتائج قليل (12) لتوفير الرصيد. {handle} و {url} تُستبدل تلقائياً. يمكنك تغيير الـ actor لأي منصة. facebook_profile: يجلب عدد متابعي الصفحة واسمها وصورتها (actor الصفحات) لأن actor المنشورات لا يرجع المتابعين.",
   "tiktok": {
     "actor": "clockworks~tiktok-scraper",
     "input": {
@@ -32,6 +32,16 @@
         }
       ],
       "resultsLimit": 12
+    }
+  },
+  "facebook_profile": {
+    "actor": "apify~facebook-pages-scraper",
+    "input": {
+      "startUrls": [
+        {
+          "url": "{url}"
+        }
+      ]
     }
   },
   "youtube": {

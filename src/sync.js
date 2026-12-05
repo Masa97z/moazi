@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { db, kv } from './db.js';
 import { friendly, isApifyQuota } from './errors.js';
 import { fetchYouTube } from './fetchers/youtube.js';
@@ -20,7 +21,14 @@ export const state = { running: false, startedAt: null, progress: 0, total: 0, c
 //  - لا يُعاد جلب حساب عبر Apify قبل مرور APIFY_MIN_HOURS ساعة (افتراضياً 12) إلا عند التحديث اليدوي لحساب واحد
 //  - عند نفاد الرصيد يتوقف استخدام Apify تلقائياً حتى APIFY_BLOCK_HOURS ساعة (افتراضياً 24)
 const apifyMinHours = () => +(process.env.APIFY_MIN_HOURS ?? 12);
-export const apifyBlockedUntil = () => { const v = kv.get('apify_blocked_until'); return v && new Date(v) > new Date() ? v : null; };
+const tokenHash = () => crypto.createHash('sha1').update(process.env.APIFY_TOKEN || '').digest('hex').slice(0, 12);
+export const apifyBlockedUntil = () => {
+  const v = kv.get('apify_blocked_until');
+  if (!v || new Date(v) <= new Date()) return null;
+  // تغيير APIFY_TOKEN (حساب أو اشتراك جديد) يلغي الإيقاف تلقائياً
+  if (kv.get('apify_blocked_token') !== tokenHash()) { kv.set('apify_blocked_until', null); return null; }
+  return v;
+};
 
 class Skip extends Error {}
 
@@ -55,6 +63,7 @@ async function fetchAccount(acc, { force = false } = {}) {
     if (isApifyQuota(e.message)) {
       const until = new Date(Date.now() + (+(process.env.APIFY_BLOCK_HOURS ?? 24)) * 36e5).toISOString();
       kv.set('apify_blocked_until', until);
+      kv.set('apify_blocked_token', tokenHash());
       console.warn(`⛔ رصيد Apify انتهى، تم إيقاف Apify حتى ${until}`);
     }
     errors.push(e.message);
